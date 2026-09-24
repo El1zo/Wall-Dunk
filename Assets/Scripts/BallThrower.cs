@@ -48,6 +48,8 @@ public class BallThrower : MonoBehaviour
         inputLockUntil = Time.time + inputLockDuration;
 
         Debug.Log("[AR] Мяч выдан игроку.");
+        TrailRenderer trail = currentBall.GetComponent<TrailRenderer>();
+        if (trail != null) trail.emitting = false;
     }
 
     public void ClearBalls()
@@ -159,6 +161,8 @@ public class BallThrower : MonoBehaviour
         rb.AddForce(throwDirection * force, ForceMode.Impulse);
         rb.AddTorque(arCamera.transform.right * -3f, ForceMode.Impulse);
 
+        TrailRenderer trail = currentBall.GetComponent<TrailRenderer>();
+        if (trail != null) trail.emitting = true;
         currentBall = null;
         Invoke(nameof(SpawnBall), respawnDelay);
     }
