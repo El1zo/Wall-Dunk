@@ -10,7 +10,7 @@ public class StreakManager : MonoBehaviour
 
     [Header("Настройки")]
     [Tooltip("Сколько секунд даётся на попадание после броска")]
-    [SerializeField] private float hitWindow = 3f;
+    [SerializeField] private float hitWindow = 2f;
 
     private int streak = 0;
     private bool waitingForHit = false;

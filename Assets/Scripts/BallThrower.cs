@@ -12,6 +12,9 @@ public class BallThrower : MonoBehaviour
     [SerializeField] private GameTimer gameTimer;
     [SerializeField] private GameModeManager gameModeManager;
 
+    [Header("Скины мячей")]
+    [SerializeField] private GameObject[] ballSkinPrefabs;
+
     [Header("Позиция мяча в руке")]
     [SerializeField] private float holdDistance = 0.8f;
     [SerializeField] private float downOffset = 0.35f;
@@ -39,7 +42,15 @@ public class BallThrower : MonoBehaviour
         if (gameTimer != null && gameTimer.IsGameOver) return; // Игра окончена — мяч не выдаём
 
         Vector3 spawnPos = GetHoldPosition();
-        currentBall = Instantiate(ballPrefab, spawnPos, Quaternion.identity);
+        // Выбираем префаб по индексу выбранного скина
+        GameObject prefabToUse = ballPrefab;
+        if (ballSkinPrefabs != null && ballSkinPrefabs.Length > 0)
+        {
+            int idx = PlayerPrefs.GetInt("SelectedBall", 0);
+            if (idx < 0 || idx >= ballSkinPrefabs.Length) idx = 0;
+            prefabToUse = ballSkinPrefabs[idx];
+        }
+        currentBall = Instantiate(prefabToUse, spawnPos, Quaternion.identity);
 
         Rigidbody rb = currentBall.GetComponent<Rigidbody>();
         if (rb != null)
