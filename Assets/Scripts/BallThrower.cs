@@ -1,5 +1,5 @@
 using UnityEngine;
-
+using System;
 public class BallThrower : MonoBehaviour
 {
     [Header("Тайминги")]
@@ -10,6 +10,7 @@ public class BallThrower : MonoBehaviour
     [SerializeField] private Camera arCamera;
     [SerializeField] private GameObject ballPrefab;
     [SerializeField] private GameTimer gameTimer;
+    [SerializeField] private GameModeManager gameModeManager;
 
     [Header("Позиция мяча в руке")]
     [SerializeField] private float holdDistance = 0.8f;
@@ -19,14 +20,18 @@ public class BallThrower : MonoBehaviour
     [SerializeField] private float minSwipeDistance = 80f;
     [SerializeField] private float throwForceMultiplier = 1.2f;
 
-
+    public event Action OnBallThrown;
     private GameObject currentBall;
     private float swipeStartTime = 0f;
     private Vector2 swipeStartPos;
     private bool isSwiping = false;
     private float inputLockUntil = 0f; // Блокировка ввода после спавна
+    private const string KEY_THROW_MULTIPLIER = "ThrowMultiplier";
 
-    void Start() { }
+    void Awake()
+    {
+        throwForceMultiplier = PlayerPrefs.GetFloat(KEY_THROW_MULTIPLIER, 3f);
+    }
 
     public void SpawnBall()
     {
@@ -83,6 +88,8 @@ public class BallThrower : MonoBehaviour
 
     void HandleInput()
     {
+        PauseManager pause = FindFirstObjectByType<PauseManager>();
+        if (pause != null && pause.IsPaused) return;
         if (currentBall == null) return;
         if (Time.time < inputLockUntil) return; // Идёт блокировка после спавна
 
@@ -125,13 +132,20 @@ public class BallThrower : MonoBehaviour
     {
         if (currentBall == null) return;
 
+
         if (gameTimer != null && gameTimer.IsGameOver) return;
 
         Rigidbody rb = currentBall.GetComponent<Rigidbody>();
         if (rb == null) return;
 
-        if (gameTimer != null && !gameTimer.IsRunning)
+        // Таймер запускаем только в режиме «На время»
+        if (gameModeManager != null
+            && gameModeManager.CurrentMode == GameMode.TimeAttack
+            && gameTimer != null
+            && !gameTimer.IsRunning)
+        {
             gameTimer.StartTimer();
+        }
 
         // === Сила свайпа ===
         float swipeDuration = Time.time - swipeStartTime;
@@ -164,6 +178,42 @@ public class BallThrower : MonoBehaviour
         TrailRenderer trail = currentBall.GetComponent<TrailRenderer>();
         if (trail != null) trail.emitting = true;
         currentBall = null;
-        Invoke(nameof(SpawnBall), respawnDelay);
+        OnBallThrown?.Invoke();
+
+        // В режиме Стрик — ждём результат (попадение или поражение)
+        if (gameModeManager != null && gameModeManager.CurrentMode == GameMode.Streak)
+        {
+            Debug.Log("[AR] Стрик: ждём результат броска (гол или поражение).");
+            // Не спавним мяч — ждём вызова SpawnBall() из StreakManager
+        }
+        else
+        {
+            Invoke(nameof(SpawnBall), respawnDelay);
+        }
     }
+    /// <summary>Убирает мяч из руки и сбрасывает свайп при паузе.</summary>
+    public void PrepareForPause()
+    {
+        isSwiping = false;
+
+        if (currentBall != null)
+        {
+            Rigidbody rb = currentBall.GetComponent<Rigidbody>();
+            if (rb != null && rb.isKinematic)
+            {
+                Destroy(currentBall);
+                currentBall = null;
+                Debug.Log("[AR] Мяч убран из руки (пауза)");
+            }
+        }
+    }
+    public void SetThrowMultiplier(float value)
+    {
+        throwForceMultiplier = Mathf.Clamp(value, 1f, 5f);
+        PlayerPrefs.SetFloat(KEY_THROW_MULTIPLIER, throwForceMultiplier);
+        PlayerPrefs.Save();
+        Debug.Log($"[AR] Множитель броска: {throwForceMultiplier:F1}");
+    }
+
+    public float GetThrowMultiplier() => throwForceMultiplier;
 }

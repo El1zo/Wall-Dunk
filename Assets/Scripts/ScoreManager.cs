@@ -1,17 +1,19 @@
 using UnityEngine;
 using TMPro;
-
+using System;
 public class ScoreManager : MonoBehaviour
 {
     [Header("UI")]
     [SerializeField] private TextMeshProUGUI scoreText;
 
     private int score = 0;
-
+    public int CurrentScore => score;
+    public event Action OnScore;
     public void AddScore(int amount)
     {
         score += amount;
         UpdateUI();
+        OnScore?.Invoke();
         Debug.Log($"[AR] Счёт: {score}");
     }
 

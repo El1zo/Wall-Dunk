@@ -13,6 +13,7 @@ public class HoopPlacer : MonoBehaviour
     [SerializeField] private BallThrower ballThrower;
     [SerializeField] private GameTimer gameTimer;
     [SerializeField] private ScoreManager scoreManager;
+    [SerializeField] private GameModeManager gameModeManager;
 
     [Header("Префаб кольца")]
     [SerializeField] private GameObject hoopPrefab;
@@ -21,9 +22,16 @@ public class HoopPlacer : MonoBehaviour
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
     private GameObject currentHoop;
     private bool hoopPlaced = false;
+    public bool IsHoopPlaced => hoopPlaced;
 
     void Update()
     {
+        // Не работаем на паузе или в меню
+        if (Time.timeScale == 0f) return;
+
+        // Не работаем, если режим ещё не выбран
+        if (gameModeManager == null || !gameModeManager.GameStarted) return;
+
         // Если кольцо уже стоит — не обрабатываем ввод вообще.
         // Это исключает конфликт с BallThrower, который в это время ловит свайпы.
         if (hoopPlaced) return;

@@ -1,0 +1,73 @@
+using UnityEngine;
+using TMPro;
+
+public class GameOverStats : MonoBehaviour
+{
+    [Header("Ссылки")]
+    [SerializeField] private ScoreManager scoreManager;
+    [SerializeField] private GameModeManager gameModeManager;
+
+    [Header("UI")]
+    [SerializeField] private TextMeshProUGUI statsText;
+    [SerializeField] private TextMeshProUGUI starsValueText;
+    [SerializeField] private StarManager starManager;
+    private bool starsAddedForThisRun = false;
+
+    void OnEnable()
+    {
+        int score = (scoreManager != null) ? scoreManager.CurrentScore : 0;
+
+        // Определяем ключ рекорда по режиму
+        string recordKey = "BestScore_TimeAttack";
+        if (gameModeManager != null && gameModeManager.CurrentMode == GameMode.Streak)
+            recordKey = "BestScore_Streak";
+
+        int bestScore = PlayerPrefs.GetInt(recordKey, 0);
+
+        int stars = CalculateStars(score);
+
+        if (score > bestScore)
+        {
+            bestScore = score;
+            PlayerPrefs.SetInt(recordKey, bestScore);
+            PlayerPrefs.Save();
+        }
+
+        if (starManager != null && stars > 0 && !starsAddedForThisRun)
+        {
+            starManager.AddStars(stars);
+            starsAddedForThisRun = true;
+        }
+
+        if (statsText != null)
+            statsText.text = $"Счёт: {score}\nРекорд: {bestScore}";
+
+        if (starsValueText != null)
+            starsValueText.text = $"Звёзды: +{stars}";
+
+        Debug.Log($"[AR] 🏁 Режим: {gameModeManager.CurrentMode}, Счёт: {score}, Звёзды: {stars}, Рекорд: {bestScore}");
+    }
+
+    int CalculateStars(int score)
+    {
+        if (gameModeManager == null) return 0;
+
+        if (gameModeManager.CurrentMode == GameMode.TimeAttack)
+        {
+            if (score >= 16) return 3;
+            if (score >= 11) return 2;
+            if (score >= 6) return 1;
+            return 0;
+        }
+        else if (gameModeManager.CurrentMode == GameMode.Streak)
+        {
+            return Mathf.Clamp(score / 2, 0, 10);
+        }
+
+        return 0;
+    }
+    void OnDisable()
+    {
+        starsAddedForThisRun = false;
+    }
+}

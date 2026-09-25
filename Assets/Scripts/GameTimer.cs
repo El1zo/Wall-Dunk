@@ -46,6 +46,10 @@ public class GameTimer : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
         Debug.Log("[AR] 🔄 Таймер сброшен.");
     }
+    public bool HasStarted()
+    {
+        return timeLeft < gameDuration;
+    }
 
     void Update()
     {

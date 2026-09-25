@@ -1,0 +1,184 @@
+using UnityEngine;
+
+public enum GameMode
+{
+    TimeAttack,
+    Streak,
+    Training
+}
+
+public class GameModeManager : MonoBehaviour
+{
+    [Header("Панели меню")]
+    [SerializeField] private GameObject mainMenuPanel;
+    [SerializeField] private GameObject playPanel;
+    [SerializeField] private GameObject collectionPanel;
+    [SerializeField] private GameObject settingsPanel;
+
+    [Header("Игровой UI")]
+    [SerializeField] private GameObject hud;
+    [SerializeField] private GameObject pauseButton;
+    [SerializeField] private GameObject timerText;
+    [SerializeField] private GameObject scoreText;
+
+    [Header("Ссылки")]
+    [SerializeField] private GameTimer gameTimer;
+    [SerializeField] private ScoreManager scoreManager;
+
+    [Header("Другие панели")]
+    [SerializeField] private GameObject pausePanel;
+    [SerializeField] private GameObject gameOverPanel;
+
+    private GameMode currentMode;
+    private bool gameStarted = false;
+
+    public GameMode CurrentMode => currentMode;
+    public bool GameStarted => gameStarted;
+
+    void Start()
+    {
+        // Показываем главное меню, скрываем всё остальное
+        ShowMainMenu();
+        Time.timeScale = 0f;
+    }
+
+    // ====== ГЛАВНОЕ МЕНЮ ======
+    public void ShowMainMenu()
+    {
+        gameStarted = false;
+
+        // Показываем только главное меню
+        SetActiveOnly(mainMenuPanel);
+
+        // Скрываем всё игровое
+        StreakManager streak = FindFirstObjectByType<StreakManager>();
+        if (streak != null) streak.ResetStreak();
+        if (hud != null) hud.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(false);
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+
+        Time.timeScale = 1f; // Меню работает в обычном времени
+
+        Debug.Log("[AR] 🏠 Главное меню");
+    }
+
+    public void ShowPlayPanel()
+    {
+        SetActiveOnly(playPanel);
+    }
+
+    public void ShowCollectionPanel()
+    {
+        SetActiveOnly(collectionPanel);
+    }
+
+    public void ShowSettingsPanel()
+    {
+        SetActiveOnly(settingsPanel);
+    }
+
+    public void QuitGame()
+    {
+        Debug.Log("[AR] Выход из игры");
+        Application.Quit();
+        // В редакторе Unity закрой Play вручную, Application.Quit не работает
+    }
+
+    // ====== ЗАПУСК РЕЖИМА ======
+    public void StartTimeAttack() => StartMode(GameMode.TimeAttack);
+    public void StartStreak() => StartMode(GameMode.Streak);
+    public void StartTraining() => StartMode(GameMode.Training);
+
+    void StartMode(GameMode mode)
+    {
+        StreakManager sm = FindFirstObjectByType<StreakManager>();
+        if (sm != null) sm.ResetStreak();
+        currentMode = mode;
+        gameStarted = true;
+        Time.timeScale = 1f;
+
+        SetActiveOnly(null); // Скрываем все панели меню
+        if (hud != null) hud.SetActive(true);
+        if (pauseButton != null) pauseButton.SetActive(true);
+
+        switch (mode)
+        {
+            case GameMode.TimeAttack:
+                if (timerText != null) timerText.SetActive(true);
+                if (scoreText != null) scoreText.SetActive(true);
+                if (gameTimer != null) gameTimer.ResetTimer();
+                if (scoreManager != null) scoreManager.ResetScore();
+                break;
+
+            case GameMode.Streak:
+                if (timerText != null) timerText.SetActive(false);
+                if (scoreText != null) scoreText.SetActive(true);
+                if (scoreManager != null) scoreManager.ResetScore();
+                break;
+
+            case GameMode.Training:
+                if (timerText != null) timerText.SetActive(false);   // таймер скрыт
+                if (scoreText != null) scoreText.SetActive(true);    // счёт виден
+                if (scoreManager != null) scoreManager.ResetScore();
+                if (gameTimer != null) gameTimer.ResetTimer();       // сбрасываем, но не запускаем
+                break;
+        }
+
+        Debug.Log($"[AR] 🎮 Режим выбран: {mode}");
+    }
+
+    /// <summary>
+    /// Полный рестарт текущего режима. Скрывает все панели, сбрасывает время,
+    /// счёт, кольцо, стрик и заново запускает выбранный режим.
+    /// </summary>
+    public void RestartCurrentMode()
+    {
+        Debug.Log("[AR] 🔄 Рестарт текущего режима (кольцо сохраняется)");
+
+        Time.timeScale = 1f;
+
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+
+        // Сбрасываем стрик
+        StreakManager streak = FindFirstObjectByType<StreakManager>();
+        if (streak != null) streak.ResetStreak();
+
+        // Сбрасываем счёт и таймер (НО кольцо НЕ удаляем)
+        ScoreManager score = FindFirstObjectByType<ScoreManager>();
+        if (score != null) score.ResetScore();
+
+        GameTimer timer = FindFirstObjectByType<GameTimer>();
+        if (timer != null) timer.ResetTimer();
+
+        // Убираем старые мячи
+        BallThrower thrower = FindFirstObjectByType<BallThrower>();
+        if (thrower != null) thrower.ClearBalls();
+
+        // Запускаем режим заново
+        if (gameStarted)
+        {
+            StartMode(currentMode);
+
+            // Если кольцо уже стоит — сразу выдаём мяч
+            HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+            if (placer != null && placer.IsHoopPlaced && thrower != null)
+            {
+                thrower.SpawnBall();
+            }
+        }
+        else
+        {
+            ShowMainMenu();
+        }
+    }
+    /// <summary>Оставляет включённой только одну панель (или ничего, если null).</summary>
+    void SetActiveOnly(GameObject panelToShow)
+    {
+        if (mainMenuPanel != null) mainMenuPanel.SetActive(mainMenuPanel == panelToShow);
+        if (playPanel != null) playPanel.SetActive(playPanel == panelToShow);
+        if (collectionPanel != null) collectionPanel.SetActive(collectionPanel == panelToShow);
+        if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == panelToShow);
+    }
+}
