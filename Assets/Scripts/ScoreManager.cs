@@ -14,6 +14,9 @@ public class ScoreManager : MonoBehaviour
         score += amount;
         UpdateUI();
         OnScore?.Invoke();
+
+        Handheld.Vibrate();
+
         Debug.Log($"[AR] Счёт: {score}");
     }
 
@@ -26,6 +29,6 @@ public class ScoreManager : MonoBehaviour
     void UpdateUI()
     {
         if (scoreText != null)
-            scoreText.text = $"Счёт: {score}";
+            scoreText.text = $"{score}";
     }
 }

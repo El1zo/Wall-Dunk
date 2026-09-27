@@ -71,6 +71,6 @@ public class GameTimer : MonoBehaviour
     void UpdateUI()
     {
         if (timerText != null)
-            timerText.text = $"Время: {Mathf.CeilToInt(timeLeft)}";
+            timerText.text = $"{Mathf.CeilToInt(timeLeft)}";
     }
 }

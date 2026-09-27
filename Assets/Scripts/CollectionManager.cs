@@ -6,61 +6,75 @@ public class CollectionManager : MonoBehaviour
 {
     [Header("Ссылки")]
     [SerializeField] private StarManager starManager;
-    [SerializeField] private GameModeManager gameModeManager;
 
-    [Header("UI")]
+    [Header("UI — общее")]
     [SerializeField] private TextMeshProUGUI starsCounterText;
+    [SerializeField] private GameObject ballsGrid;
+    [SerializeField] private GameObject hoopsGrid;
     [SerializeField] private GameObject ballCardPrefab;
+    [SerializeField] private GameObject hoopCardPrefab;
     [SerializeField] private Transform ballsGridParent;
+    [SerializeField] private Transform hoopsGridParent;
 
-    [Header("Скины мячей")]
-    [Tooltip("Имена и цены должны совпадать с массивом Ball Skin Prefabs в BallThrower")]
-    [SerializeField] private string[] ballNames = { "Skyfi", "FIBA", "Black", "Smile" };
-    [SerializeField] private int[] ballPrices = { 0, 5, 10, 15 };
-    [SerializeField]
-    private Color[] ballPreviewColors = {
-        Color.white, Color.blue, Color.black, Color.yellow
-    };
+    [Header("Скины — мячи")]
+    [SerializeField] private string[] ballNames;
+    [SerializeField] private int[] ballPrices;
+    [SerializeField] private Sprite[] ballPreviewSprites;
+
+    [Header("Скины — кольца")]
+    [SerializeField] private string[] hoopNames;
+    [SerializeField] private int[] hoopPrices;
+    [SerializeField] private Sprite[] hoopPreviewSprites;
 
     void OnEnable()
     {
         RefreshUI();
+        ShowBallsTab();
+    }
+
+    public void ShowBallsTab()
+    {
+        if (ballsGrid != null) ballsGrid.SetActive(true);
+        if (hoopsGrid != null) hoopsGrid.SetActive(false);
+        RebuildBallsGrid();
+    }
+
+    public void ShowHoopsTab()
+    {
+        if (ballsGrid != null) ballsGrid.SetActive(false);
+        if (hoopsGrid != null) hoopsGrid.SetActive(true);
+        RebuildHoopsGrid();
     }
 
     void RefreshUI()
     {
-        // Счётчик звёзд
         if (starsCounterText != null && starManager != null)
             starsCounterText.text = $"{starManager.TotalStars}";
-
-        // Пересобираем сетку
-        RebuildGrid();
     }
 
-    void RebuildGrid()
+    // ===== МЯЧИ =====
+    void RebuildBallsGrid()
     {
         if (ballsGridParent == null || ballCardPrefab == null) return;
 
-        // Очищаем старые карточки
         foreach (Transform child in ballsGridParent)
             Destroy(child.gameObject);
 
-        // Создаём новые
         for (int i = 0; i < ballNames.Length; i++)
         {
             GameObject card = Instantiate(ballCardPrefab, ballsGridParent);
-            SetupCard(card, i);
+            SetupBallCard(card, i);
         }
     }
 
-    void SetupCard(GameObject card, int index)
+    void SetupBallCard(GameObject card, int index)
     {
-        // Достаём элементы
         Transform previewT = card.transform.Find("Preview");
         Transform nameT = card.transform.Find("NameText");
-        Transform priceT = card.transform.Find("PriceText");
+        Transform priceT = card.transform.Find("Price/PriceText");
         Transform lockT = card.transform.Find("LockOverlay");
         Transform buttonT = card.transform.Find("ActionButton");
+        GameObject priceContainer = card.transform.Find("Price")?.gameObject;
 
         Image preview = previewT?.GetComponent<Image>();
         TextMeshProUGUI nameText = nameT?.GetComponent<TextMeshProUGUI>();
@@ -73,55 +87,144 @@ public class CollectionManager : MonoBehaviour
         bool selected = starManager.SelectedBallIndex == index;
         int price = ballPrices[index];
 
-        // Настройка визуала
         if (nameText != null) nameText.text = ballNames[index];
-        if (preview != null) preview.color = ballPreviewColors[index];
+
+        if (preview != null && index < ballPreviewSprites.Length && ballPreviewSprites[index] != null)
+        {
+            preview.sprite = ballPreviewSprites[index];
+            preview.color = Color.white;
+            preview.preserveAspect = true;
+        }
+
         if (lockOverlay != null) lockOverlay.SetActive(!unlocked);
 
-        // Настройка кнопки
         button.onClick.RemoveAllListeners();
 
         if (!unlocked)
         {
+            if (priceContainer != null) priceContainer.SetActive(true);
             priceText.text = $"{price}";
             buttonText.text = "Купить";
-            int capturedIndex = index;
-            button.onClick.AddListener(() => BuyBall(capturedIndex));
+            int captured = index;
+            button.onClick.AddListener(() => BuyBall(captured));
         }
         else if (!selected)
         {
-            priceText.text = "";
+            if (priceContainer != null) priceContainer.SetActive(false);
             buttonText.text = "Выбрать";
-            int capturedIndex = index;
-            button.onClick.AddListener(() => SelectBall(capturedIndex));
+            int captured = index;
+            button.onClick.AddListener(() => SelectBall(captured));
         }
         else
         {
-            priceText.text = "";
+            if (priceContainer != null) priceContainer.SetActive(false);
             buttonText.text = "Выбрано";
-            // Кнопка без действия
         }
     }
 
     void BuyBall(int index)
     {
-        int price = ballPrices[index];
-
-        if (!starManager.TrySpendStars(price))
+        if (!starManager.TrySpendStars(ballPrices[index]))
         {
             Debug.Log("[AR] Не хватает звёзд!");
             return;
         }
-
         starManager.UnlockBall(index);
-        Debug.Log($"[AR] 🔓 Куплен мяч #{index}: {ballNames[index]}");
         RefreshUI();
+        RebuildBallsGrid();
     }
 
     void SelectBall(int index)
     {
         starManager.SelectBall(index);
-        Debug.Log($"[AR] ✅ Выбран мяч #{index}: {ballNames[index]}");
+        RebuildBallsGrid();
+    }
+
+    // ===== КОЛЬЦА =====
+    void RebuildHoopsGrid()
+    {
+        if (hoopsGridParent == null || hoopCardPrefab == null) return;
+
+        foreach (Transform child in hoopsGridParent)
+            Destroy(child.gameObject);
+
+        for (int i = 0; i < hoopNames.Length; i++)
+        {
+            GameObject card = Instantiate(hoopCardPrefab, hoopsGridParent);
+            SetupHoopCard(card, i);
+        }
+    }
+
+    void SetupHoopCard(GameObject card, int index)
+    {
+        Transform previewT = card.transform.Find("Preview");
+        Transform nameT = card.transform.Find("NameText");
+        Transform priceT = card.transform.Find("Price/PriceText");
+        Transform lockT = card.transform.Find("LockOverlay");
+        Transform buttonT = card.transform.Find("ActionButton");
+        GameObject priceContainer = card.transform.Find("Price")?.gameObject;
+
+        Image preview = previewT?.GetComponent<Image>();
+        TextMeshProUGUI nameText = nameT?.GetComponent<TextMeshProUGUI>();
+        TextMeshProUGUI priceText = priceT?.GetComponent<TextMeshProUGUI>();
+        GameObject lockOverlay = lockT?.gameObject;
+        Button button = buttonT?.GetComponent<Button>();
+        TextMeshProUGUI buttonText = buttonT?.GetComponentInChildren<TextMeshProUGUI>();
+
+        bool unlocked = starManager.IsHoopUnlocked(index);
+        bool selected = starManager.SelectedHoopIndex == index;
+        int price = hoopPrices[index];
+
+        if (nameText != null) nameText.text = hoopNames[index];
+
+        if (preview != null && index < hoopPreviewSprites.Length && hoopPreviewSprites[index] != null)
+        {
+            preview.sprite = hoopPreviewSprites[index];
+            preview.color = Color.white;
+            preview.preserveAspect = true;
+        }
+
+        if (lockOverlay != null) lockOverlay.SetActive(!unlocked);
+
+        button.onClick.RemoveAllListeners();
+
+        if (!unlocked)
+        {
+            if (priceContainer != null) priceContainer.SetActive(true);
+            priceText.text = $"{price}";
+            buttonText.text = "Купить";
+            int captured = index;
+            button.onClick.AddListener(() => BuyHoop(captured));
+        }
+        else if (!selected)
+        {
+            if (priceContainer != null) priceContainer.SetActive(false);
+            buttonText.text = "Выбрать";
+            int captured = index;
+            button.onClick.AddListener(() => SelectHoop(captured));
+        }
+        else
+        {
+            if (priceContainer != null) priceContainer.SetActive(false);
+            buttonText.text = "Выбрано";
+        }
+    }
+
+    void BuyHoop(int index)
+    {
+        if (!starManager.TrySpendStars(hoopPrices[index]))
+        {
+            Debug.Log("[AR] Не хватает звёзд!");
+            return;
+        }
+        starManager.UnlockHoop(index);
         RefreshUI();
+        RebuildHoopsGrid();
+    }
+
+    void SelectHoop(int index)
+    {
+        starManager.SelectHoop(index);
+        RebuildHoopsGrid();
     }
 }

@@ -19,6 +19,9 @@ public class HoopPlacer : MonoBehaviour
     [SerializeField] private GameObject hoopPrefab;
     [SerializeField] private float hoopScale = 0.3f;
 
+    [Header("Скины колец")]
+    [SerializeField] private GameObject[] hoopSkinPrefabs;
+
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
     private GameObject currentHoop;
     private bool hoopPlaced = false;
@@ -72,7 +75,14 @@ public class HoopPlacer : MonoBehaviour
 
             Quaternion spawnRotation = Quaternion.LookRotation(forwardDirection, Vector3.up);
 
-            currentHoop = Instantiate(hoopPrefab, hitPose.position, spawnRotation);
+            GameObject prefabToUse = hoopPrefab;
+            if (hoopSkinPrefabs != null && hoopSkinPrefabs.Length > 0)
+            {
+                int idx = PlayerPrefs.GetInt("SelectedHoop", 0);
+                if (idx < 0 || idx >= hoopSkinPrefabs.Length) idx = 0;
+                prefabToUse = hoopSkinPrefabs[idx];
+            }
+            currentHoop = Instantiate(prefabToUse, hitPose.position, spawnRotation);
             currentHoop.transform.localScale = Vector3.one * hoopScale;
             currentHoop.AddComponent<ARAnchor>();
 
