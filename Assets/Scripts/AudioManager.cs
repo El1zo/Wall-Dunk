@@ -6,19 +6,48 @@ public class AudioManager : MonoBehaviour
 
     private const string KEY_SFX = "SFXVolume";
     private const string KEY_MUSIC = "MusicVolume";
-    private const string KEY_MUSIC_ENABLED = "MusicEnabled";
+    private const string KEY_MENU_MUSIC_ENABLED = "MenuMusicEnabled";
+    private const string KEY_MUSIC_IN_GAMEPLAY = "MusicInGameplay";
 
     [Header("Источники")]
     [SerializeField] private AudioSource musicSource;
     [SerializeField] private AudioSource sfxSource;
 
+    [Header("Музыка — плейлист меню (случайно)")]
+    [SerializeField] private AudioClip[] menuMusicPlaylist;
+
+    [Header("Игровые звуки (SFX)")]
+    [SerializeField] private AudioClip throwSound;
+    [SerializeField] private AudioClip bounceFloor;
+    [SerializeField] private AudioClip bounceBackboard;
+    [SerializeField] private AudioClip hitRim;
+    [SerializeField] private AudioClip netSwish;
+    [SerializeField] private AudioClip hoopPlacedSuccess;
+    [SerializeField] private AudioClip hoopPlacedFail;
+    [SerializeField] private AudioClip gameOverWhistle;
+
+    [Header("UI звуки")]
+    [SerializeField] private AudioClip clickSound;
+    [SerializeField] private AudioClip buySuccess;
+    [SerializeField] private AudioClip buyFail;
+    [SerializeField] private AudioClip countdownBeep;
+
+    // ===== Состояние =====
     private float sfxVolume = 1f;
     private float musicVolume = 1f;
-    private bool musicEnabled = true;
+    private bool menuMusicEnabled = true;      // музыка в меню/паузе
+    private bool musicInGameplay = false;      // музыка в геймплее
+    private int lastMusicIndex = -1;
 
+    // ===== Публичные свойства =====
     public float SFXVolume => sfxVolume;
     public float MusicVolume => musicVolume;
-    public bool MusicEnabled => musicEnabled;
+    public bool MenuMusicEnabled => menuMusicEnabled;
+    public bool MusicInGameplay => musicInGameplay;
+
+    // ===== Корутины =====
+    private Coroutine fadeCoroutine;
+    private Coroutine musicLoopCoroutine;
 
     void Awake()
     {
@@ -29,7 +58,6 @@ public class AudioManager : MonoBehaviour
         }
         Instance = this;
         DontDestroyOnLoad(gameObject);
-
         LoadSettings();
     }
 
@@ -37,18 +65,33 @@ public class AudioManager : MonoBehaviour
     {
         sfxVolume = PlayerPrefs.GetFloat(KEY_SFX, 1f);
         musicVolume = PlayerPrefs.GetFloat(KEY_MUSIC, 0.7f);
-        musicEnabled = PlayerPrefs.GetInt(KEY_MUSIC_ENABLED, 1) == 1;
-
+        menuMusicEnabled = PlayerPrefs.GetInt(KEY_MENU_MUSIC_ENABLED, 1) == 1;
+        musicInGameplay = PlayerPrefs.GetInt(KEY_MUSIC_IN_GAMEPLAY, 0) == 1;
         ApplyVolumes();
     }
 
-    // ===== ЗВУКИ (SFX) =====
+    // ==================== SFX ====================
     public void PlaySFX(AudioClip clip, float volumeScale = 1f)
     {
         if (clip == null || sfxSource == null) return;
         sfxSource.PlayOneShot(clip, sfxVolume * volumeScale);
     }
 
+    public void PlayThrow() => PlaySFX(throwSound);
+    public void PlayBounceFloor(float volume = 1f) => PlaySFX(bounceFloor, volume);
+    public void PlayBounceBackboard(float volume = 1f) => PlaySFX(bounceBackboard, volume);
+    public void PlayHitRim(float volume = 1f) => PlaySFX(hitRim, volume);
+    public void PlayNetSwish() => PlaySFX(netSwish, 1.2f);
+    public void PlayHoopPlacedSuccess() => PlaySFX(hoopPlacedSuccess);
+    public void PlayHoopPlacedFail() => PlaySFX(hoopPlacedFail);
+    public void PlayGameOverWhistle() => PlaySFX(gameOverWhistle, 1.2f);
+
+    public void PlayClick() => PlaySFX(clickSound, 0.8f);
+    public void PlayBuySuccess() => PlaySFX(buySuccess);
+    public void PlayBuyFail() => PlaySFX(buyFail);
+    public void PlayCountdownBeep() => PlaySFX(countdownBeep, 1.2f);
+
+    // ==================== НАСТРОЙКИ ====================
     public void SetSFXVolume(float value)
     {
         sfxVolume = Mathf.Clamp01(value);
@@ -57,7 +100,6 @@ public class AudioManager : MonoBehaviour
         ApplyVolumes();
     }
 
-    // ===== МУЗЫКА =====
     public void SetMusicVolume(float value)
     {
         musicVolume = Mathf.Clamp01(value);
@@ -66,34 +108,150 @@ public class AudioManager : MonoBehaviour
         ApplyVolumes();
     }
 
-    public void SetMusicEnabled(bool enabled)
+    /// <summary>Тумблер "Музыка в меню" (и на паузе).</summary>
+    public void SetMenuMusicEnabled(bool enabled)
     {
-        musicEnabled = enabled;
-        PlayerPrefs.SetInt(KEY_MUSIC_ENABLED, enabled ? 1 : 0);
+        menuMusicEnabled = enabled;
+        PlayerPrefs.SetInt(KEY_MENU_MUSIC_ENABLED, enabled ? 1 : 0);
         PlayerPrefs.Save();
-        ApplyVolumes();
+
+        if (!enabled)
+        {
+            FadeOutMusic(0.3f);
+        }
+        // Если включаем в меню — PlayRandomMenuMusic вызовется из ShowMainMenu()
+        Debug.Log($"[Audio] Музыка в меню: {(enabled ? "вкл" : "выкл")}");
     }
 
-    public void PlayMusic(AudioClip clip)
+    /// <summary>Тумблер "Музыка в игре".</summary>
+    public void SetMusicInGameplay(bool enabled)
     {
-        if (musicSource == null || clip == null) return;
-        if (musicSource.clip == clip && musicSource.isPlaying) return;
-
-        musicSource.clip = clip;
-        musicSource.loop = true;
-        musicSource.Play();
-        ApplyVolumes();
+        musicInGameplay = enabled;
+        PlayerPrefs.SetInt(KEY_MUSIC_IN_GAMEPLAY, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+        Debug.Log($"[Audio] Музыка в игре: {(enabled ? "вкл" : "выкл")}");
     }
 
+    // ==================== МУЗЫКА ====================
+    /// <summary>Запускает случайный трек из плейлиста меню (если музыка в меню включена).</summary>
+    public void PlayRandomMenuMusic()
+    {
+        if (musicSource == null || menuMusicPlaylist == null || menuMusicPlaylist.Length == 0) return;
+        if (musicSource.isPlaying) return;
+
+        // Если громкость 0 — не запускаем (но и не блокируем — если пользователь поднимет, следующий вызов сработает)
+        if (musicVolume <= 0f) return;
+
+        if (musicLoopCoroutine != null) StopCoroutine(musicLoopCoroutine);
+        musicLoopCoroutine = StartCoroutine(MusicLoopCoroutine());
+    }
+
+    private System.Collections.IEnumerator MusicLoopCoroutine()
+    {
+        while (true)
+        {
+            int idx = Random.Range(0, menuMusicPlaylist.Length);
+            if (menuMusicPlaylist.Length > 1 && idx == lastMusicIndex)
+                idx = (idx + 1) % menuMusicPlaylist.Length;
+
+            lastMusicIndex = idx;
+            musicSource.clip = menuMusicPlaylist[idx];
+            musicSource.loop = false;
+            musicSource.volume = musicVolume;
+            musicSource.Play();
+            Debug.Log($"[Audio] ▶️ Трек #{idx}");
+
+            float elapsed = 0f;
+            while (elapsed < musicSource.clip.length - 0.1f)
+            {
+                if (!musicSource.isPlaying) break;
+                elapsed += Time.unscaledDeltaTime;
+                yield return null;
+            }
+        }
+    }
+
+    /// <summary>Плавно гасит музыку и останавливает цикл.</summary>
+    public void FadeOutMusic(float duration = 1f)
+    {
+        if (musicSource == null) return;
+
+        if (musicLoopCoroutine != null)
+        {
+            StopCoroutine(musicLoopCoroutine);
+            musicLoopCoroutine = null;
+        }
+
+        if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
+        fadeCoroutine = StartCoroutine(FadeOutCoroutine(duration));
+    }
+
+    private System.Collections.IEnumerator FadeOutCoroutine(float duration)
+    {
+        float startVol = musicSource.volume;
+        float t = 0f;
+
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            musicSource.volume = Mathf.Lerp(startVol, 0f, t / duration);
+            yield return null;
+        }
+
+        musicSource.volume = 0f;
+        musicSource.Stop();
+    }
+
+    /// <summary>Плавно поднимает громкость музыки (если клип уже установлен).</summary>
+    public void FadeInMusic(float duration = 1f)
+    {
+        if (musicSource == null) return;
+        if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
+        fadeCoroutine = StartCoroutine(FadeInCoroutine(duration));
+    }
+
+    private System.Collections.IEnumerator FadeInCoroutine(float duration)
+    {
+        if (!musicSource.isPlaying && musicSource.clip != null)
+            musicSource.Play();
+
+        float startVol = musicSource.volume;
+        float t = 0f;
+
+        while (t < duration)
+        {
+            t += Time.unscaledDeltaTime;
+            musicSource.volume = Mathf.Lerp(startVol, musicVolume, t / duration);
+            yield return null;
+        }
+
+        musicSource.volume = musicVolume;
+    }
+
+    /// <summary>Полная остановка музыки (без фейда).</summary>
     public void StopMusic()
     {
         if (musicSource != null) musicSource.Stop();
+
+        if (musicLoopCoroutine != null)
+        {
+            StopCoroutine(musicLoopCoroutine);
+            musicLoopCoroutine = null;
+        }
+
+        if (fadeCoroutine != null)
+        {
+            StopCoroutine(fadeCoroutine);
+            fadeCoroutine = null;
+        }
     }
 
     void ApplyVolumes()
     {
-        if (musicSource != null)
-            musicSource.volume = musicEnabled ? musicVolume : 0f;
+        // Громкость музыки применяется всегда — вне зависимости от тумблеров.
+        // Тумблеры управляют тем, ЗАПУСКАТЬ ли музыку, а не её громкостью.
+        if (musicSource != null && musicSource.isPlaying)
+            musicSource.volume = musicVolume;
 
         if (sfxSource != null)
             sfxSource.volume = sfxVolume;

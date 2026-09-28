@@ -44,6 +44,7 @@ public class PauseManager : MonoBehaviour
 
         BallThrower thrower = FindFirstObjectByType<BallThrower>();
         if (thrower != null) thrower.PrepareForPause();
+        
         Debug.Log("[AR] ⏸️ Пауза");
     }
 
@@ -73,6 +74,7 @@ public class PauseManager : MonoBehaviour
         }
 
         if (shouldSpawn && thrower != null) thrower.SpawnBall();
+        
         Debug.Log("[AR] ▶️ Продолжаем");
     }
 

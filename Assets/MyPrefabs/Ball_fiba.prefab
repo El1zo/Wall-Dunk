@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 3027075581391916551}
   - component: {fileID: 5885691428452194412}
   - component: {fileID: 1938538932475500622}
+  - component: {fileID: 1491318925989057015}
   m_Layer: 0
   m_Name: Ball_fiba
   m_TagString: Ball
@@ -193,6 +194,22 @@ TrailRenderer:
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1
+--- !u!114 &1491318925989057015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9189794698329354459}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0611c770e49849d4285473667ed94adf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallSoundController
+  minImpactSpeed: 1.5
+  maxImpactSpeed: 10
+  minVolume: 0.15
+  maxVolume: 1
 --- !u!1001 &6950581418367907684
 PrefabInstance:
   m_ObjectHideFlags: 0

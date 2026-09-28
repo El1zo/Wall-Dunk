@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7090200326917314033}
   - component: {fileID: 9021566182122445813}
   - component: {fileID: 4225579648594403509}
+  - component: {fileID: 5266786793087170300}
   m_Layer: 0
   m_Name: Ball_skyfi
   m_TagString: Ball
@@ -193,6 +194,22 @@ TrailRenderer:
   m_Autodestruct: 0
   m_Emitting: 1
   m_ApplyActiveColorSpace: 1
+--- !u!114 &5266786793087170300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1758372586337975858}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0611c770e49849d4285473667ed94adf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BallSoundController
+  minImpactSpeed: 1.5
+  maxImpactSpeed: 10
+  minVolume: 0.15
+  maxVolume: 1
 --- !u!1001 &1849569797242063372
 PrefabInstance:
   m_ObjectHideFlags: 0

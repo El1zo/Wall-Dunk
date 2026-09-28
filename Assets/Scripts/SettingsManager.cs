@@ -6,20 +6,28 @@ public class SettingsManager : MonoBehaviour
 {
     [Header("Ссылки")]
     [SerializeField] private AudioManager audioManager;
+    [SerializeField] private BallThrower ballThrower;
 
-    [Header("UI")]
+    [Header("UI — звук")]
     [SerializeField] private Slider sfxSlider;
     [SerializeField] private Slider musicSlider;
-    [SerializeField] private Toggle musicToggle;
-    [SerializeField] private TextMeshProUGUI musicToggleLabel;
+    [SerializeField] private Toggle menuMusicToggle;
+    [SerializeField] private TextMeshProUGUI menuMusicToggleLabel;
+    [SerializeField] private Toggle gameplayMusicToggle;
+    [SerializeField] private TextMeshProUGUI gameplayMusicToggleLabel;
+
+    [Header("UI — управление")]
     [SerializeField] private Slider throwSlider;
-    [SerializeField] private BallThrower ballThrower;
+
+    [Header("UI — вибрация")]
+    [SerializeField] private Toggle hapticToggle;
+    [SerializeField] private TextMeshProUGUI hapticToggleLabel;
 
     void OnEnable()
     {
         if (audioManager == null) return;
 
-        // Загружаем текущие значения в UI
+        // === Громкость SFX ===
         if (sfxSlider != null)
         {
             sfxSlider.value = audioManager.SFXVolume;
@@ -27,6 +35,7 @@ public class SettingsManager : MonoBehaviour
             sfxSlider.onValueChanged.AddListener(OnSFXChanged);
         }
 
+        // === Громкость музыки ===
         if (musicSlider != null)
         {
             musicSlider.value = audioManager.MusicVolume;
@@ -34,13 +43,25 @@ public class SettingsManager : MonoBehaviour
             musicSlider.onValueChanged.AddListener(OnMusicChanged);
         }
 
-        if (musicToggle != null)
+        // === Музыка в меню ===
+        if (menuMusicToggle != null)
         {
-            musicToggle.isOn = audioManager.MusicEnabled;
-            musicToggle.onValueChanged.RemoveAllListeners();
-            musicToggle.onValueChanged.AddListener(OnMusicToggled);
+            menuMusicToggle.isOn = audioManager.MenuMusicEnabled;
+            menuMusicToggle.onValueChanged.RemoveAllListeners();
+            menuMusicToggle.onValueChanged.AddListener(OnMenuMusicToggled);
+            UpdateMenuMusicLabel(audioManager.MenuMusicEnabled);
         }
 
+        // === Музыка в игре ===
+        if (gameplayMusicToggle != null)
+        {
+            gameplayMusicToggle.isOn = audioManager.MusicInGameplay;
+            gameplayMusicToggle.onValueChanged.RemoveAllListeners();
+            gameplayMusicToggle.onValueChanged.AddListener(OnGameplayMusicToggled);
+            UpdateGameplayMusicLabel(audioManager.MusicInGameplay);
+        }
+
+        // === Сила броска ===
         if (throwSlider != null && ballThrower != null)
         {
             throwSlider.value = ballThrower.GetThrowMultiplier();
@@ -48,9 +69,17 @@ public class SettingsManager : MonoBehaviour
             throwSlider.onValueChanged.AddListener(OnThrowChanged);
         }
 
-        UpdateToggleLabel(audioManager.MusicEnabled);
+        // === Вибрация ===
+        if (hapticToggle != null)
+        {
+            hapticToggle.isOn = HapticHelper.IsEnabled;
+            hapticToggle.onValueChanged.RemoveAllListeners();
+            hapticToggle.onValueChanged.AddListener(OnHapticToggled);
+            UpdateHapticLabel(HapticHelper.IsEnabled);
+        }
     }
 
+    // ==================== ЗВУК ====================
     void OnSFXChanged(float value)
     {
         if (audioManager != null) audioManager.SetSFXVolume(value);
@@ -61,19 +90,48 @@ public class SettingsManager : MonoBehaviour
         if (audioManager != null) audioManager.SetMusicVolume(value);
     }
 
-    void OnMusicToggled(bool enabled)
+    // ==================== МУЗЫКА В МЕНЮ ====================
+    void OnMenuMusicToggled(bool enabled)
     {
-        if (audioManager != null) audioManager.SetMusicEnabled(enabled);
-        UpdateToggleLabel(enabled);
+        if (audioManager != null) audioManager.SetMenuMusicEnabled(enabled);
+        UpdateMenuMusicLabel(enabled);
     }
 
-    void UpdateToggleLabel(bool enabled)
+    void UpdateMenuMusicLabel(bool enabled)
     {
-        if (musicToggleLabel != null)
-            musicToggleLabel.text = enabled ? "Музыка вкл." : "Музыка выкл.";
+        if (menuMusicToggleLabel != null)
+            menuMusicToggleLabel.text = enabled ? "Музыка в меню вкл." : "Музыка в меню выкл.";
     }
+
+    // ==================== МУЗЫКА В ИГРЕ ====================
+    void OnGameplayMusicToggled(bool enabled)
+    {
+        if (audioManager != null) audioManager.SetMusicInGameplay(enabled);
+        UpdateGameplayMusicLabel(enabled);
+    }
+
+    void UpdateGameplayMusicLabel(bool enabled)
+    {
+        if (gameplayMusicToggleLabel != null)
+            gameplayMusicToggleLabel.text = enabled ? "Музыка в игре вкл." : "Музыка в игре выкл.";
+    }
+
+    // ==================== СИЛА БРОСКА ====================
     void OnThrowChanged(float value)
     {
         if (ballThrower != null) ballThrower.SetThrowMultiplier(value);
+    }
+
+    // ==================== ВИБРАЦИЯ ====================
+    void OnHapticToggled(bool enabled)
+    {
+        HapticHelper.IsEnabled = enabled;
+        UpdateHapticLabel(enabled);
+    }
+
+    void UpdateHapticLabel(bool enabled)
+    {
+        if (hapticToggleLabel != null)
+            hapticToggleLabel.text = enabled ? "Вибрация вкл." : "Вибрация выкл.";
     }
 }

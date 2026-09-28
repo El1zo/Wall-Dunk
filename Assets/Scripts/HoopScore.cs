@@ -8,6 +8,7 @@ public class HoopScore : MonoBehaviour
 
     [Tooltip("Через сколько секунд удалить мяч после попадания")]
     [SerializeField] private float destroyDelay = 1f;
+    [SerializeField] private bool hasNet = true;
 
     private ScoreManager scoreManager;
 
@@ -68,7 +69,15 @@ public class HoopScore : MonoBehaviour
 
         // Засчитываем
         ballState[id] = 2;
+        if (hasNet && AudioManager.Instance != null)
+            AudioManager.Instance.PlayNetSwish();
         scoreManager.AddScore(1);
+        // Проигрываем анимацию сетки
+        Animator anim = GetComponentInChildren<Animator>();
+        if (anim != null)
+        {
+            anim.SetTrigger("PlayScore");
+        }
         Debug.Log($"[BOT] 🏀 ГОЛ! Мяч ID={id}. +1 очко.");
 
         Destroy(ball.gameObject, destroyDelay);

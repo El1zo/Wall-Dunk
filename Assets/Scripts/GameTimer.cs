@@ -16,6 +16,8 @@ public class GameTimer : MonoBehaviour
     public bool IsRunning => isRunning;
     public bool IsGameOver => !isRunning && timeLeft <= 0f;
 
+    private bool countdownPlayed = false;
+
     void Start()
     {
         timeLeft = gameDuration;
@@ -27,7 +29,7 @@ public class GameTimer : MonoBehaviour
     {
         if (isRunning) return;
         if (timeLeft <= 0f) return; // Время вышло — броски запрещены
-
+        countdownPlayed = false;
         isRunning = true;
         UpdateUI();
     }
@@ -40,6 +42,7 @@ public class GameTimer : MonoBehaviour
     /// <summary>Полный сброс: время = 60, панель "Игра окончена" скрыта.</summary>
     public void ResetTimer()
     {
+        countdownPlayed = false;
         isRunning = false;
         timeLeft = gameDuration;
         UpdateUI();
@@ -57,10 +60,19 @@ public class GameTimer : MonoBehaviour
 
         timeLeft -= Time.deltaTime;
 
+        // Один раз, когда остаётся 3 секунды — играем клип отсчёта целиком
+        if (!countdownPlayed && timeLeft <= 3f && timeLeft > 0f)
+        {
+            countdownPlayed = true;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayCountdownBeep();
+            Debug.Log("[Timer] ▶️ Отсчёт 3-2-1");
+        }
+
         if (timeLeft <= 0f)
         {
             timeLeft = 0f;
             isRunning = false;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayGameOverWhistle();
             Debug.Log("[AR] ⏰ Игра окончена!");
 
             if (gameOverPanel != null) gameOverPanel.SetActive(true);

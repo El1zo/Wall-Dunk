@@ -59,7 +59,13 @@ public class GameModeManager : MonoBehaviour
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
 
         Time.timeScale = 1f; // Меню работает в обычном времени
-
+        if (AudioManager.Instance != null)
+        {
+            if (AudioManager.Instance.MenuMusicEnabled)
+                AudioManager.Instance.PlayRandomMenuMusic();
+            else
+                AudioManager.Instance.FadeOutMusic(0.5f);
+        }
         Debug.Log("[AR] 🏠 Главное меню");
     }
 
@@ -124,7 +130,13 @@ public class GameModeManager : MonoBehaviour
                 if (gameTimer != null) gameTimer.ResetTimer();       // сбрасываем, но не запускаем
                 break;
         }
-
+        if (AudioManager.Instance != null)
+        {
+            if (AudioManager.Instance.MusicInGameplay)
+                AudioManager.Instance.PlayRandomMenuMusic();
+            else
+                AudioManager.Instance.FadeOutMusic(1f);
+        }
         Debug.Log($"[AR] 🎮 Режим выбран: {mode}");
     }
 

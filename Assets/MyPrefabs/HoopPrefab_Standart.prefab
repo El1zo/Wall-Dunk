@@ -80,6 +80,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HoopScore
   passWindow: 2
   destroyDelay: 1
+  hasNet: 0
 --- !u!1 &3076649262926384368
 GameObject:
   m_ObjectHideFlags: 0
@@ -126,6 +127,7 @@ GameObject:
   - component: {fileID: 5722432940863581366}
   - component: {fileID: 47127882182661641}
   - component: {fileID: 3422018577205446565}
+  - component: {fileID: 8101939374271629326}
   m_Layer: 0
   m_Name: Ring
   m_TagString: Untagged
@@ -212,7 +214,7 @@ MeshCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4264269859333104392}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: b0f1429cdc5a8e540b19a85382cbbce8, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -227,6 +229,21 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: -5287425419667122880, guid: 80c742753f1f5ac44984477ccbe1599b, type: 3}
+--- !u!114 &8101939374271629326
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4264269859333104392}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ba4df4798c21d64abcfa803a59543ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurfaceSound
+  surfaceType: 2
+  customClip: {fileID: 0}
+  cooldown: 0.25
 --- !u!1 &6745745160463848022
 GameObject:
   m_ObjectHideFlags: 0
@@ -321,8 +338,8 @@ Transform:
   m_GameObject: {fileID: 7023754807808340476}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.02, y: -1.35, z: 2.31}
-  m_LocalScale: {x: 1.2962961, y: 0.18518516, z: 1.2962961}
+  m_LocalPosition: {x: 0.02, y: -1.389, z: 2.328}
+  m_LocalScale: {x: 1.7, y: 0.18518516, z: 1.7}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5813352130072957219}
@@ -373,6 +390,7 @@ GameObject:
   - component: {fileID: 667035870690611990}
   - component: {fileID: 2496899817874641338}
   - component: {fileID: 8052384868551819350}
+  - component: {fileID: 1734029319478367278}
   m_Layer: 0
   m_Name: Backboard
   m_TagString: Untagged
@@ -475,3 +493,18 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.001094151, y: 0.04835591, z: 0.0318079}
   m_Center: {x: -0.0032582355, y: 1.1641532e-10, z: -0.0000000027939677}
+--- !u!114 &1734029319478367278
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8443513142494356179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ba4df4798c21d64abcfa803a59543ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurfaceSound
+  surfaceType: 1
+  customClip: {fileID: 0}
+  cooldown: 0.25

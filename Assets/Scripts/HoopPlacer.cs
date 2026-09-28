@@ -64,6 +64,7 @@ public class HoopPlacer : MonoBehaviour
 
             if (plane.alignment != PlaneAlignment.Vertical)
             {
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayHoopPlacedFail();
                 Debug.Log($"[AR] ❌ Только стены! ({plane.alignment})");
                 return;
             }
@@ -87,6 +88,7 @@ public class HoopPlacer : MonoBehaviour
             currentHoop.AddComponent<ARAnchor>();
 
             hoopPlaced = true;
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayHoopPlacedSuccess();
             Debug.Log("[AR] ✅ Кольцо установлено!");
 
             // Мяч выдаём сразу, но таймер пока НЕ запускаем

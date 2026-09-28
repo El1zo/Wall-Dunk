@@ -126,10 +126,12 @@ public class CollectionManager : MonoBehaviour
     {
         if (!starManager.TrySpendStars(ballPrices[index]))
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayBuyFail();
             Debug.Log("[AR] Не хватает звёзд!");
             return;
         }
         starManager.UnlockBall(index);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayBuySuccess();
         RefreshUI();
         RebuildBallsGrid();
     }
@@ -214,10 +216,12 @@ public class CollectionManager : MonoBehaviour
     {
         if (!starManager.TrySpendStars(hoopPrices[index]))
         {
+            if (AudioManager.Instance != null) AudioManager.Instance.PlayBuyFail();
             Debug.Log("[AR] Не хватает звёзд!");
             return;
         }
         starManager.UnlockHoop(index);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayBuySuccess();
         RefreshUI();
         RebuildHoopsGrid();
     }

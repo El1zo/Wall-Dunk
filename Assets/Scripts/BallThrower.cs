@@ -3,7 +3,7 @@ using System;
 public class BallThrower : MonoBehaviour
 {
     [Header("Тайминги")]
-    [SerializeField] private float inputLockDuration = 0.3f;
+    [SerializeField] private float inputLockDuration = 0.1f;
     [SerializeField] private float respawnDelay = 0.3f;
 
     [Header("Ссылки")]
@@ -189,6 +189,7 @@ public class BallThrower : MonoBehaviour
         TrailRenderer trail = currentBall.GetComponent<TrailRenderer>();
         if (trail != null) trail.emitting = true;
         currentBall = null;
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayThrow();
         OnBallThrown?.Invoke();
 
         // В режиме Стрик — ждём результат (попадение или поражение)

@@ -15,7 +15,7 @@ public class ScoreManager : MonoBehaviour
         UpdateUI();
         OnScore?.Invoke();
 
-        Handheld.Vibrate();
+        HapticHelper.Vibrate();
 
         Debug.Log($"[AR] Счёт: {score}");
     }

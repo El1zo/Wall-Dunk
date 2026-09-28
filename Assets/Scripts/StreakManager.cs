@@ -84,6 +84,7 @@ public class StreakManager : MonoBehaviour
         Debug.Log($"[AR] 💀 Стрик окончен. Итог: {streak}");
 
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayGameOverWhistle();
         Time.timeScale = 0f;
     }
 
