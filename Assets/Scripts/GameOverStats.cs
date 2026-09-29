@@ -54,6 +54,11 @@ public class GameOverStats : MonoBehaviour
 
         if (gameModeManager.CurrentMode == GameMode.TimeAttack)
         {
+            if (score >= 50) return 10;
+            if (score >= 45) return 9;
+            if (score >= 40) return 8;
+            if (score >= 35) return 7;
+            if (score >= 30) return 6;
             if (score >= 25) return 5;
             if (score >= 20) return 4;
             if (score >= 15) return 3;
