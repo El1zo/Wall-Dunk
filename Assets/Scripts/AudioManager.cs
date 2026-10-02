@@ -76,7 +76,7 @@ public class AudioManager : MonoBehaviour
         if (clip == null || sfxSource == null) return;
         sfxSource.PlayOneShot(clip, sfxVolume * volumeScale);
     }
-
+    public void PlayError() => PlaySFX(hoopPlacedFail, 1.2f);
     public void PlayThrow() => PlaySFX(throwSound);
     public void PlayBounceFloor(float volume = 1f) => PlaySFX(bounceFloor, volume);
     public void PlayBounceBackboard(float volume = 1f) => PlaySFX(bounceBackboard, volume);

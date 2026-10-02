@@ -25,18 +25,13 @@ public class HoopPlacer : MonoBehaviour
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
     private GameObject currentHoop;
     private bool hoopPlaced = false;
+    public Vector3 CurrentHoopPosition => currentHoop != null ? currentHoop.transform.position : Vector3.zero;
     public bool IsHoopPlaced => hoopPlaced;
 
     void Update()
     {
-        // Не работаем на паузе или в меню
         if (Time.timeScale == 0f) return;
-
-        // Не работаем, если режим ещё не выбран
         if (gameModeManager == null || !gameModeManager.GameStarted) return;
-
-        // Если кольцо уже стоит — не обрабатываем ввод вообще.
-        // Это исключает конфликт с BallThrower, который в это время ловит свайпы.
         if (hoopPlaced) return;
 
         if (Input.touchCount == 0 && !Input.GetMouseButtonDown(0)) return;
@@ -50,7 +45,18 @@ public class HoopPlacer : MonoBehaviour
         else
             return;
 
+        // === ЗАЩИТА: тап по UI-элементу не считается тапом по стене ===
+        if (IsPointerOverUI(screenPos)) return;
+
         TryPlaceHoop(screenPos);
+    }
+
+    bool IsPointerOverUI(Vector2 screenPos)
+    {
+        // Для нового Input System
+        if (UnityEngine.EventSystems.EventSystem.current == null) return false;
+        return UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject(
+            Input.touchCount > 0 ? Input.GetTouch(0).fingerId : -1);
     }
 
     void TryPlaceHoop(Vector2 screenPosition)
@@ -64,8 +70,12 @@ public class HoopPlacer : MonoBehaviour
 
             if (plane.alignment != PlaneAlignment.Vertical)
             {
-                if (AudioManager.Instance != null) AudioManager.Instance.PlayHoopPlacedFail();
                 Debug.Log($"[AR] ❌ Только стены! ({plane.alignment})");
+
+                CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
+                if (logic != null)
+                    logic.ShowExternalHint("Наведи камеру на стену и тапни");
+
                 return;
             }
 
@@ -87,6 +97,9 @@ public class HoopPlacer : MonoBehaviour
             currentHoop.transform.localScale = Vector3.one * hoopScale;
             currentHoop.AddComponent<ARAnchor>();
 
+            SetupMovingHoopIfNeeded();
+
+            
             hoopPlaced = true;
             if (AudioManager.Instance != null) AudioManager.Instance.PlayHoopPlacedSuccess();
             Debug.Log("[AR] ✅ Кольцо установлено!");
@@ -127,5 +140,30 @@ public class HoopPlacer : MonoBehaviour
         if (scoreManager != null) scoreManager.ResetScore();
         if (gameTimer != null) gameTimer.ResetTimer();
         Debug.Log("[AR] 🔄 Полный сброс игры");
+    }
+    void SetupMovingHoopIfNeeded()
+    {
+        CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+        if (cm == null || !cm.LevelActive) return;
+
+        LevelData data = cm.GetLevel(cm.CurrentLevelIndex);
+        if (data == null) return;
+
+        if (data.condition != LevelConditionType.MovingX &&
+            data.condition != LevelConditionType.MovingXY)
+            return;
+
+        // Находим контейнер HoopVisual внутри префаба
+        Transform visual = currentHoop.transform.Find("HoopVisual");
+        if (visual == null)
+        {
+            Debug.LogWarning("[MovingHoop] HoopVisual не найден — движение невозможно");
+            return;
+        }
+
+        MovingHoop mover = visual.gameObject.AddComponent<MovingHoop>();
+        mover.Setup(data.moveSpeedX, data.moveAmplitudeX, data.moveSpeedY, data.moveAmplitudeY);
+
+        Debug.Log($"[MovingHoop] Кольцо начнёт двигаться. Condition = {data.condition}");
     }
 }

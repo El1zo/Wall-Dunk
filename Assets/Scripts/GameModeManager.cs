@@ -4,7 +4,9 @@ public enum GameMode
 {
     TimeAttack,
     Streak,
-    Training
+    Training,
+    Campaign
+
 }
 
 public class GameModeManager : MonoBehaviour
@@ -28,7 +30,7 @@ public class GameModeManager : MonoBehaviour
     [Header("Другие панели")]
     [SerializeField] private GameObject pausePanel;
     [SerializeField] private GameObject gameOverPanel;
-
+    [SerializeField] private GameObject campaignPanel;
     private GameMode currentMode;
     private bool gameStarted = false;
 
@@ -71,17 +73,31 @@ public class GameModeManager : MonoBehaviour
 
     public void ShowPlayPanel()
     {
+        gameStarted = false;
         SetActiveOnly(playPanel);
     }
 
     public void ShowCollectionPanel()
     {
+        gameStarted = false;
         SetActiveOnly(collectionPanel);
     }
 
     public void ShowSettingsPanel()
     {
+        gameStarted = false;
         SetActiveOnly(settingsPanel);
+    }
+
+    public void ShowCampaignPanel()
+    {
+        gameStarted = false;
+        SetActiveOnly(campaignPanel);
+    }
+
+    public void SetGameActive(bool active)
+    {
+        gameStarted = active;
     }
 
     public void QuitGame()
@@ -103,6 +119,13 @@ public class GameModeManager : MonoBehaviour
         currentMode = mode;
         gameStarted = true;
         Time.timeScale = 1f;
+
+        // Сбрасываем кампанию, если игрок вышел из неё не через ExitCampaign
+        CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+        if (cm != null) cm.ForceResetCampaign();
+
+        currentMode = mode;
+        gameStarted = true;
 
         SetActiveOnly(null); // Скрываем все панели меню
         if (hud != null) hud.SetActive(true);
@@ -192,5 +215,44 @@ public class GameModeManager : MonoBehaviour
         if (playPanel != null) playPanel.SetActive(playPanel == panelToShow);
         if (collectionPanel != null) collectionPanel.SetActive(collectionPanel == panelToShow);
         if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == panelToShow);
+        if (campaignPanel != null) campaignPanel.SetActive(campaignPanel == panelToShow);
+    }
+    
+    public void StartCampaignLevel()
+    {
+        gameStarted = true;
+        currentMode = GameMode.Campaign;
+        Time.timeScale = 1f;
+
+        SetActiveOnly(null);   // Скрываем все панели меню
+        if (hud != null) hud.SetActive(true);
+        if (pauseButton != null) pauseButton.SetActive(true);
+
+        if (timerText != null) timerText.SetActive(false);   // в кампании таймер не показываем
+        if (scoreText != null) scoreText.SetActive(false);
+
+        // Стрик сбрасываем на всякий случай
+        StreakManager streak = FindFirstObjectByType<StreakManager>();
+        if (streak != null) streak.ResetStreak();
+
+        Debug.Log("[Campaign] GameModeManager переключён в режим кампании");
+    }
+    public void ExitToPlayPanel()
+    {
+        gameStarted = false;
+        Time.timeScale = 1f;
+
+        if (pausePanel != null) pausePanel.SetActive(false);
+        if (gameOverPanel != null) gameOverPanel.SetActive(false);
+        if (hud != null) hud.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(false);
+
+        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+        if (placer != null) placer.RemoveHoop();
+
+        BallThrower thrower = FindFirstObjectByType<BallThrower>();
+        if (thrower != null) thrower.ClearBalls();
+
+        SetActiveOnly(playPanel);
     }
 }

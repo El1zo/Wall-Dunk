@@ -24,19 +24,36 @@ public class PauseManager : MonoBehaviour
     {
         if (isPaused) return;
 
+        // === Блокировка паузы в Стрике и Кампании, пока мяч в полёте ===
         GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
-        if (gmm != null && gmm.CurrentMode == GameMode.Streak)
+        if (gmm != null && (gmm.CurrentMode == GameMode.Streak || gmm.CurrentMode == GameMode.Campaign))
         {
-            StreakManager sm = FindFirstObjectByType<StreakManager>();
-            if (sm != null && sm.IsWaitingForHit)
+            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+            bool inFlight = false;
+
+            if (gmm.CurrentMode == GameMode.Streak)
+            {
+                StreakManager sm = FindFirstObjectByType<StreakManager>();
+                if (sm != null && sm.IsWaitingForHit) inFlight = true;
+            }
+            else if (gmm.CurrentMode == GameMode.Campaign)
+            {
+                // В кампании мяча нет в руке пока не завершился бросок
+                BallThrower bt = FindFirstObjectByType<BallThrower>();
+                if (bt != null && !bt.HasBallInHand) inFlight = true;
+            }
+
+            if (inFlight)
             {
                 Debug.Log("[AR] ⛔ Пауза недоступна — мяч в полёте");
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PlayError();
                 return;
             }
         }
 
         isPaused = true;
-        Time.timeScale = 0f; // Останавливаем физику и анимации
+        Time.timeScale = 0f;
         if (pausePanel != null) pausePanel.SetActive(true);
 
         // Ставим таймер на паузу
@@ -96,13 +113,27 @@ public class PauseManager : MonoBehaviour
     public void GoToMainMenu()
     {
         isPaused = false;
+        Time.timeScale = 1f;
+
+        if (pausePanel != null) pausePanel.SetActive(false);
 
         GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
-        if (gmm != null) gmm.ShowMainMenu();
+        if (gmm == null) return;
 
-        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
-        if (placer != null) placer.ResetGame();
+        // Смотрим текущий режим
+        if (gmm.CurrentMode == GameMode.Campaign)
+        {
+            // Кампания → в список уровней
+            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+            if (cm != null) cm.ExitCampaign();
+            else gmm.ShowCampaignPanel();
+        }
+        else
+        {
+            // Обычные режимы → в выбор режима
+            gmm.ExitToPlayPanel();
+        }
 
-        Debug.Log("[AR] 🏠 Возврат в главное меню");
+        Debug.Log("[AR] ⏸️ Выход из паузы → " + gmm.CurrentMode);
     }
 }

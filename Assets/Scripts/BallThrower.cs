@@ -23,6 +23,10 @@ public class BallThrower : MonoBehaviour
     [SerializeField] private float minSwipeDistance = 80f;
     [SerializeField] private float throwForceMultiplier = 1.2f;
 
+    [Header("Траектория броска")]
+    [Tooltip("Множитель подъёма вверх. 0.5 = плавный бросок, 1.0 = высокая дуга")]
+    [SerializeField] private float throwArcMultiplier = 0.5f;
+
     public event Action OnBallThrown;
     private GameObject currentBall;
     private float swipeStartTime = 0f;
@@ -30,6 +34,10 @@ public class BallThrower : MonoBehaviour
     private bool isSwiping = false;
     private float inputLockUntil = 0f; // Блокировка ввода после спавна
     private const string KEY_THROW_MULTIPLIER = "ThrowMultiplier";
+    public float LastThrowForce { get; private set; } = 0f;
+    public bool HasBallInHand => currentBall != null;
+    public float LastThrowStartY { get; private set; } = 0f;
+    public float LastThrowAngle { get; private set; } = 0f;
 
     void Awake()
     {
@@ -99,10 +107,14 @@ public class BallThrower : MonoBehaviour
 
     void HandleInput()
     {
+        if (currentBall == null) return;
+        if (Time.time < inputLockUntil) return;
+
         PauseManager pause = FindFirstObjectByType<PauseManager>();
         if (pause != null && pause.IsPaused) return;
-        if (currentBall == null) return;
-        if (Time.time < inputLockUntil) return; // Идёт блокировка после спавна
+
+        // Проверка кампании: заблокирован ли бросок (например, слишком близко на Снайпере)
+        if (IsCampaignThrowBlocked()) return;
 
         // === Мышь ===
         if (Input.GetMouseButtonDown(0))
@@ -157,6 +169,7 @@ public class BallThrower : MonoBehaviour
         {
             gameTimer.StartTimer();
         }
+        LastThrowStartY = currentBall.transform.position.y;
 
         // === Сила свайпа ===
         float swipeDuration = Time.time - swipeStartTime;
@@ -174,12 +187,15 @@ public class BallThrower : MonoBehaviour
         float angle = horizontalRatio * maxAngle;
 
         // Базовая направление: вперёд от камеры + вверх
-        Vector3 baseDirection = (arCamera.transform.forward + Vector3.up * 0.5f).normalized;
+        Vector3 baseDirection = (arCamera.transform.forward + Vector3.up * throwArcMultiplier).normalized;
 
         // Поворачиваем вокруг вертикальной оси (Y) на угол angle
         Vector3 throwDirection = Quaternion.AngleAxis(angle, Vector3.up) * baseDirection;
+        // Угол подъёма над горизонталью (0° — горизонтально, 90° — вертикально вверх)
+        LastThrowAngle = 90f - Vector3.Angle(throwDirection, Vector3.up);
 
         Debug.Log($"[AR] Бросок: сила={force:F2}, угол={angle:F1}°");
+        LastThrowForce = force;
 
         rb.isKinematic = false;
         rb.useGravity = true;
@@ -193,10 +209,12 @@ public class BallThrower : MonoBehaviour
         OnBallThrown?.Invoke();
 
         // В режиме Стрик — ждём результат (попадение или поражение)
-        if (gameModeManager != null && gameModeManager.CurrentMode == GameMode.Streak)
+        if (gameModeManager != null &&
+    (gameModeManager.CurrentMode == GameMode.Streak ||
+     gameModeManager.CurrentMode == GameMode.Campaign))
         {
-            Debug.Log("[AR] Стрик: ждём результат броска (гол или поражение).");
-            // Не спавним мяч — ждём вызова SpawnBall() из StreakManager
+            Debug.Log($"[AR] {gameModeManager.CurrentMode}: ждём результат броска.");
+            // Не спавним мяч — ждём вызова SpawnBall() из StreakManager или CampaignLevelLogic
         }
         else
         {
@@ -227,5 +245,37 @@ public class BallThrower : MonoBehaviour
         Debug.Log($"[AR] Множитель броска: {throwForceMultiplier:F1}");
     }
 
+    private float lastBlockHintTime = -999f;
+
+    bool IsCampaignThrowBlocked()
+    {
+        CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+        if (cm == null || !cm.LevelActive) return false;
+
+        GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
+        if (gmm == null || gmm.CurrentMode != GameMode.Campaign) return false;
+
+        LevelData data = cm.GetLevel(cm.CurrentLevelIndex);
+        if (data == null || data.condition != LevelConditionType.Distance) return false;
+
+        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+        if (placer == null || !placer.IsHoopPlaced) return false;
+
+        float dist = Vector3.Distance(arCamera.transform.position, placer.CurrentHoopPosition);
+        if (dist < data.requiredDistance)
+        {
+            // Показываем подсказку не чаще раза в 2 секунды
+            if (Time.time - lastBlockHintTime > 2f)
+            {
+                lastBlockHintTime = Time.time;
+                CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
+                if (logic != null)
+                    logic.ShowExternalHint($"Слишком близко! Отойди на {data.requiredDistance:F0} м");
+            }
+            return true;
+        }
+
+        return false;
+    }
     public float GetThrowMultiplier() => throwForceMultiplier;
 }
