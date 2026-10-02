@@ -38,9 +38,9 @@ public class PauseManager : MonoBehaviour
             }
             else if (gmm.CurrentMode == GameMode.Campaign)
             {
-                // В кампании мяча нет в руке пока не завершился бросок
-                BallThrower bt = FindFirstObjectByType<BallThrower>();
-                if (bt != null && !bt.HasBallInHand) inFlight = true;
+                // Блокируем паузу только если мяч в полёте
+                CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
+                if (logic != null && logic.WaitingForResult) inFlight = true;
             }
 
             if (inFlight)
@@ -102,11 +102,32 @@ public class PauseManager : MonoBehaviour
         Time.timeScale = 1f;
         if (pausePanel != null) pausePanel.SetActive(false);
 
-        // Вызываем полный сброс через HoopPlacer
-        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
-        if (placer != null) placer.ResetGame();
+        GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
+        if (gmm != null && gmm.CurrentMode == GameMode.Campaign)
+        {
+            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+            if (cm != null) cm.RestartCurrentLevel();
+            return;
+        }
 
-        Debug.Log("[AR] 🔄 Рестарт");
+        // Сбрасываем счёт и таймер, но НЕ убираем кольцо
+        ScoreManager score = FindFirstObjectByType<ScoreManager>();
+        if (score != null) score.ResetScore();
+
+        GameTimer timer = FindFirstObjectByType<GameTimer>();
+        if (timer != null) timer.ResetTimer();
+
+        StreakManager streak = FindFirstObjectByType<StreakManager>();
+        if (streak != null) streak.ResetStreak();
+
+        // Обновляем HUD — выдаём новый мяч, если кольцо стоит
+        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+        BallThrower thrower = FindFirstObjectByType<BallThrower>();
+        if (placer != null && placer.IsHoopPlaced && thrower != null)
+        {
+            thrower.ClearBalls();
+            thrower.SpawnBall();
+        }
     }
 
     /// <summary>Выход в главное меню (пока просто рестарт сцены).</summary>

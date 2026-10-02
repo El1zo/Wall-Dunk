@@ -105,7 +105,16 @@ public class CampaignUI : MonoBehaviour
 
     void UpdateTrophy()
     {
+        bool hasTrophy = CampaignProgress.HasTrophy();
+
         if (trophyIcon != null)
-            trophyIcon.SetActive(CampaignProgress.HasTrophy());
+        {
+            trophyIcon.SetActive(true);   // ← всегда виден
+
+            // Меняем прозрачность в зависимости от наличия кубка
+            Image img = trophyIcon.GetComponent<Image>();
+            if (img != null)
+                img.color = hasTrophy ? Color.white : new Color(1f, 1f, 1f, 0.3f);
+        }
     }
 }

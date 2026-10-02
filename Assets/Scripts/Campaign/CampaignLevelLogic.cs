@@ -18,11 +18,13 @@ public class CampaignLevelLogic : MonoBehaviour
     [Tooltip("Через сколько секунд после броска считать промах")]
     [SerializeField] private float missTimeout = 3f;
 
+
     // Состояние
     private GameObject trackedBall;
     private float maxBallYThisThrow = 0f;
     private bool waitingForResult = false;
     private float waitStartTime = 0f;
+    public bool WaitingForResult => waitingForResult;
     private bool lastThrowValid = true;  // прошёл ли бросок вообще (для Снайпера)
 
     void OnEnable()
@@ -206,5 +208,9 @@ public class CampaignLevelLogic : MonoBehaviour
     public void ShowExternalHint(string message)
     {
         ShowHint(message);
+    }
+    public void ForceHideHint()
+    {
+        if (hintPanel != null) hintPanel.SetActive(false);
     }
 }

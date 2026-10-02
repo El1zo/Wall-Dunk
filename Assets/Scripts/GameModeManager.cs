@@ -169,7 +169,18 @@ public class GameModeManager : MonoBehaviour
     /// </summary>
     public void RestartCurrentMode()
     {
-        Debug.Log("[AR] 🔄 Рестарт текущего режима (кольцо сохраняется)");
+        Debug.Log("[AR] 🔄 Рестарт текущего режима");
+
+        // Если мы в кампании — сбрасываем попытки через CampaignManager
+        if (currentMode == GameMode.Campaign)
+        {
+            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+            if (cm != null)
+            {
+                cm.RestartCurrentLevel();
+                return;  // CampaignManager сам всё сделает
+            }
+        }
 
         Time.timeScale = 1f;
 
@@ -254,5 +265,10 @@ public class GameModeManager : MonoBehaviour
         if (thrower != null) thrower.ClearBalls();
 
         SetActiveOnly(playPanel);
+    }
+    public void HideHUD()
+    {
+        if (hud != null) hud.SetActive(false);
+        if (pauseButton != null) pauseButton.SetActive(false);
     }
 }
