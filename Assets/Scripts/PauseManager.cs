@@ -143,20 +143,42 @@ public class PauseManager : MonoBehaviour
 
         if (pausePanel != null) pausePanel.SetActive(false);
 
+        // === Если активно обучение — выходим в главное меню ===
+        TutorialManager tm = FindFirstObjectByType<TutorialManager>();
+        if (tm != null && tm.IsActive)
+        {
+            tm.ForceStopTutorial();
+
+            GameModeManager gmmTut = FindFirstObjectByType<GameModeManager>();
+            if (gmmTut != null)
+            {
+                gmmTut.SetGameActive(false);
+                gmmTut.HideHUD();
+                gmmTut.ShowMainMenu();
+            }
+
+            HoopPlacer placerT = FindFirstObjectByType<HoopPlacer>();
+            if (placerT != null) placerT.RemoveHoop();
+
+            BallThrower throwerT = FindFirstObjectByType<BallThrower>();
+            if (throwerT != null) throwerT.ClearBalls();
+
+            Debug.Log("[AR] 🏠 Выход из обучения → главное меню");
+            return;
+        }
+
+        // === Обычные режимы ===
         GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
         if (gmm == null) return;
 
-        // Смотрим текущий режим
         if (gmm.CurrentMode == GameMode.Campaign)
         {
-            // Кампания → в список уровней
             CampaignManager cm = FindFirstObjectByType<CampaignManager>();
             if (cm != null) cm.ExitCampaign();
             else gmm.ShowCampaignPanel();
         }
         else
         {
-            // Обычные режимы → в выбор режима
             gmm.ExitToPlayPanel();
         }
 
