@@ -5,8 +5,8 @@ public enum GameMode
     TimeAttack,
     Streak,
     Training,
-    Campaign
-
+    Campaign,
+    HardcoreStreak
 }
 
 public class GameModeManager : MonoBehaviour
@@ -92,6 +92,11 @@ public class GameModeManager : MonoBehaviour
     public void ShowCampaignPanel()
     {
         gameStarted = false;
+
+        // Сбрасываем хардкор, если он активен
+        HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+        if (hm != null) hm.ForceReset();
+
         SetActiveOnly(campaignPanel);
     }
 
@@ -114,6 +119,8 @@ public class GameModeManager : MonoBehaviour
 
     void StartMode(GameMode mode)
     {
+        HardcoreManager hmReset = FindFirstObjectByType<HardcoreManager>();
+        if (hmReset != null) hmReset.ForceReset();
         StreakManager sm = FindFirstObjectByType<StreakManager>();
         if (sm != null) sm.ResetStreak();
         currentMode = mode;
@@ -151,6 +158,15 @@ public class GameModeManager : MonoBehaviour
                 if (scoreText != null) scoreText.SetActive(true);    // счёт виден
                 if (scoreManager != null) scoreManager.ResetScore();
                 if (gameTimer != null) gameTimer.ResetTimer();       // сбрасываем, но не запускаем
+                break;
+            case GameMode.HardcoreStreak:
+                if (timerText != null) timerText.SetActive(false);
+                if (scoreText != null) scoreText.SetActive(true);
+                if (scoreManager != null) scoreManager.ResetScore();
+                if (gameTimer != null) gameTimer.ResetTimer();
+
+                HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+                if (hm != null) hm.StartHardcore();
                 break;
         }
         if (AudioManager.Instance != null)
@@ -271,4 +287,9 @@ public class GameModeManager : MonoBehaviour
         if (hud != null) hud.SetActive(false);
         if (pauseButton != null) pauseButton.SetActive(false);
     }
+    public void StartHardcoreStreak()
+    {
+        StartMode(GameMode.HardcoreStreak);
+    }
+
 }

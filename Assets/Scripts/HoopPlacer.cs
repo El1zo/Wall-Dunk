@@ -27,7 +27,7 @@ public class HoopPlacer : MonoBehaviour
     private bool hoopPlaced = false;
     public Vector3 CurrentHoopPosition => currentHoop != null ? currentHoop.transform.position : Vector3.zero;
     public bool IsHoopPlaced => hoopPlaced;
-
+    public Transform CurrentHoopTransform => currentHoop != null ? currentHoop.transform : null;
     void Update()
     {
         if (Time.timeScale == 0f) return;
@@ -72,6 +72,11 @@ public class HoopPlacer : MonoBehaviour
             {
                 Debug.Log($"[AR] ❌ Только стены! ({plane.alignment})");
 
+                // Звук ошибки — работает во всех режимах
+                if (AudioManager.Instance != null)
+                    AudioManager.Instance.PlayHoopPlacedFail();
+
+                // Подсказка — только если есть CampaignLevelLogic (в кампании)
                 CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
                 if (logic != null)
                     logic.ShowExternalHint("Наведи камеру на стену и тапни");
@@ -143,27 +148,48 @@ public class HoopPlacer : MonoBehaviour
     }
     void SetupMovingHoopIfNeeded()
     {
-        CampaignManager cm = FindFirstObjectByType<CampaignManager>();
-        if (cm == null || !cm.LevelActive) return;
+        GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
+        if (gmm == null) return;
 
-        LevelData data = cm.GetLevel(cm.CurrentLevelIndex);
-        if (data == null) return;
-
-        if (data.condition != LevelConditionType.MovingX &&
-            data.condition != LevelConditionType.MovingXY)
-            return;
-
-        // Находим контейнер HoopVisual внутри префаба
-        Transform visual = currentHoop.transform.Find("HoopVisual");
-        if (visual == null)
+        // === Кампания ===
+        if (gmm.CurrentMode == GameMode.Campaign)
         {
-            Debug.LogWarning("[MovingHoop] HoopVisual не найден — движение невозможно");
+            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
+            if (cm == null || !cm.LevelActive) return;
+
+            LevelData data = cm.GetLevel(cm.CurrentLevelIndex);
+            if (data == null) return;
+
+            if (data.condition != LevelConditionType.MovingX &&
+                data.condition != LevelConditionType.MovingXY)
+                return;
+
+            Transform visual = currentHoop.transform.Find("HoopVisual");
+            if (visual == null) return;
+
+            MovingHoop mover = visual.GetComponent<MovingHoop>();
+            if (mover == null) mover = visual.gameObject.AddComponent<MovingHoop>();
+
+            mover.Setup(data.moveSpeedX, data.moveAmplitudeX, data.moveSpeedY, data.moveAmplitudeY);
             return;
         }
 
-        MovingHoop mover = visual.gameObject.AddComponent<MovingHoop>();
-        mover.Setup(data.moveSpeedX, data.moveAmplitudeX, data.moveSpeedY, data.moveAmplitudeY);
+        // === Хардкор ===
+        if (gmm.CurrentMode == GameMode.HardcoreStreak)
+        {
+            Transform visual = currentHoop.transform.Find("HoopVisual");
+            if (visual == null) return;
 
-        Debug.Log($"[MovingHoop] Кольцо начнёт двигаться. Condition = {data.condition}");
+            MovingHoop mover = visual.GetComponent<MovingHoop>();
+            if (mover == null) mover = visual.gameObject.AddComponent<MovingHoop>();
+
+            HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+            if (hm != null)
+                mover.Setup(0.5f, 0.5f, 0.4f, 0.3f); // базовые параметры
+            else
+                mover.Setup(0.5f, 0.5f, 0.4f, 0.3f);
+
+            Debug.Log("[MovingHoop] Хардкор: движение запущено");
+        }
     }
 }

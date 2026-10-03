@@ -77,7 +77,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6255944469914438986}
   m_Layer: 0
-  m_Name: HoopVisaul
+  m_Name: HoopVisual
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

@@ -211,10 +211,10 @@ public class BallThrower : MonoBehaviour
         // В режиме Стрик — ждём результат (попадение или поражение)
         if (gameModeManager != null &&
     (gameModeManager.CurrentMode == GameMode.Streak ||
-     gameModeManager.CurrentMode == GameMode.Campaign))
+     gameModeManager.CurrentMode == GameMode.Campaign ||
+     gameModeManager.CurrentMode == GameMode.HardcoreStreak))
         {
             Debug.Log($"[AR] {gameModeManager.CurrentMode}: ждём результат броска.");
-            // Не спавним мяч — ждём вызова SpawnBall() из StreakManager или CampaignLevelLogic
         }
         else
         {

@@ -53,7 +53,8 @@ PrefabInstance:
       value: trophyfbx
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 65702495048144492, guid: 4c095706e9d4f75408f8a9d2a6d7e675, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c095706e9d4f75408f8a9d2a6d7e675, type: 3}

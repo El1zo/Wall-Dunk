@@ -100,6 +100,15 @@ public class CollectionManager : MonoBehaviour
 
         button.onClick.RemoveAllListeners();
 
+        bool unlockedForSound = starManager.IsBallUnlocked(index);
+        if (unlockedForSound)
+        {
+            button.onClick.AddListener(() =>
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayClick();
+            });
+        }
+
         if (!unlocked)
         {
             if (priceContainer != null) priceContainer.SetActive(true);
@@ -190,6 +199,19 @@ public class CollectionManager : MonoBehaviour
 
         button.onClick.RemoveAllListeners();
 
+        button.onClick.RemoveAllListeners();
+
+        // Звук клика — только если кольцо уже куплено
+        bool unlockedForSound = starManager.IsHoopUnlocked(index);
+        if (unlockedForSound)
+        {
+            button.onClick.AddListener(() =>
+            {
+                if (AudioManager.Instance != null) AudioManager.Instance.PlayClick();
+            });
+        }
+
+        
         if (!unlocked)
         {
             if (priceContainer != null) priceContainer.SetActive(true);

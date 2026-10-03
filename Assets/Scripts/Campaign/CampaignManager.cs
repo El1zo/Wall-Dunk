@@ -306,7 +306,7 @@ public class CampaignManager : MonoBehaviour
     {
         if (lastResultWasSuccess)
         {
-            // Победа — убираем кольцо, чтобы на новом уровне поставить новое
+            // ПОБЕДА — убираем кольцо, идём на следующий уровень (или выходим)
             HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
             if (placer != null) placer.RemoveHoop();
 
@@ -321,14 +321,8 @@ public class CampaignManager : MonoBehaviour
         }
         else
         {
-            // Провал — тоже убираем (перезапуск будет как новый старт)
-            HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
-            if (placer != null) placer.RemoveHoop();
-
-            BallThrower thrower = FindFirstObjectByType<BallThrower>();
-            if (thrower != null) thrower.ClearBalls();
-
-            OpenLevelIntro(currentLevelIndex);
+            // ПРОВАЛ — кольцо оставляем, сразу перезапускаем уровень
+            RestartCurrentLevel();
         }
     }
 
@@ -388,41 +382,43 @@ public class CampaignManager : MonoBehaviour
     public void RestartCurrentLevel()
     {
         Debug.Log($"[Campaign] 🔄 Перезапуск уровня {currentLevelIndex}");
-        // Скрываем старую подсказку
-        CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
-        if (logic != null) logic.ForceHideHint();
 
-        // Закрываем паузу
+        // Скрываем все панели кампании (включая результат)
+        ShowPanel(null);
+
         Time.timeScale = 1f;
 
-        // Сбрасываем попытки
         attemptsLeft = 3;
         levelActive = true;
         starsEarnedThisRun = 0;
         totalStarsThisRun = 0;
 
-        // Сбрасываем счёт
         if (scoreManager != null) scoreManager.ResetScore();
 
-        // НЕ убираем кольцо, НЕ показываем интро — сразу запускаем уровень
+        CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
+        if (logic != null) logic.ForceHideHint();
+
         if (gameModeManager != null) gameModeManager.StartCampaignLevel();
 
-        // Если кольцо уже стоит — выдаём мяч
         HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
         BallThrower thrower = FindFirstObjectByType<BallThrower>();
         if (placer != null && placer.IsHoopPlaced && thrower != null)
         {
+            thrower.ClearBalls();
             thrower.SpawnBall();
-            Debug.Log("[Campaign] Кольцо уже стоит — мяч выдан");
         }
 
-        Debug.Log($"[Campaign] ▶️ Уровень {currentLevelIndex} перезапущен, попыток: {attemptsLeft}");
+        Debug.Log($"[Campaign] ▶️ Уровень {currentLevelIndex} перезапущен");
     }
 
     void Update()
     {
-        // Автоматически обновляем видимость надписи попыток
         if (hudAttemptsText == null) return;
+
+        // Управляем текстом только в режиме кампании
+        GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
+        if (gmm == null || gmm.CurrentMode != GameMode.Campaign)
+            return;
 
         bool shouldShow = levelActive;
         if (hudAttemptsText.gameObject.activeSelf != shouldShow)

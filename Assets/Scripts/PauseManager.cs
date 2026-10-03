@@ -24,11 +24,13 @@ public class PauseManager : MonoBehaviour
     {
         if (isPaused) return;
 
-        // === Блокировка паузы в Стрике и Кампании, пока мяч в полёте ===
+        // === Блокировка паузы в Стрике, Кампании и Хардкоре, пока мяч в полёте ===
         GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
-        if (gmm != null && (gmm.CurrentMode == GameMode.Streak || gmm.CurrentMode == GameMode.Campaign))
+        if (gmm != null &&
+            (gmm.CurrentMode == GameMode.Streak ||
+             gmm.CurrentMode == GameMode.Campaign ||
+             gmm.CurrentMode == GameMode.HardcoreStreak))
         {
-            CampaignManager cm = FindFirstObjectByType<CampaignManager>();
             bool inFlight = false;
 
             if (gmm.CurrentMode == GameMode.Streak)
@@ -36,9 +38,13 @@ public class PauseManager : MonoBehaviour
                 StreakManager sm = FindFirstObjectByType<StreakManager>();
                 if (sm != null && sm.IsWaitingForHit) inFlight = true;
             }
+            else if (gmm.CurrentMode == GameMode.HardcoreStreak)
+            {
+                HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+                if (hm != null && hm.WaitingForResult) inFlight = true;
+            }
             else if (gmm.CurrentMode == GameMode.Campaign)
             {
-                // Блокируем паузу только если мяч в полёте
                 CampaignLevelLogic logic = FindFirstObjectByType<CampaignLevelLogic>();
                 if (logic != null && logic.WaitingForResult) inFlight = true;
             }
@@ -52,16 +58,15 @@ public class PauseManager : MonoBehaviour
             }
         }
 
+        // === Открываем паузу ===
         isPaused = true;
         Time.timeScale = 0f;
         if (pausePanel != null) pausePanel.SetActive(true);
-
-        // Ставим таймер на паузу
         if (gameTimer != null) gameTimer.PauseTimer();
 
         BallThrower thrower = FindFirstObjectByType<BallThrower>();
         if (thrower != null) thrower.PrepareForPause();
-        
+
         Debug.Log("[AR] ⏸️ Пауза");
     }
 

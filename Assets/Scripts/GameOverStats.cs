@@ -19,8 +19,13 @@ public class GameOverStats : MonoBehaviour
 
         // Определяем ключ рекорда по режиму
         string recordKey = "BestScore_TimeAttack";
-        if (gameModeManager != null && gameModeManager.CurrentMode == GameMode.Streak)
-            recordKey = "BestScore_Streak";
+        if (gameModeManager != null)
+        {
+            if (gameModeManager.CurrentMode == GameMode.Streak)
+                recordKey = "BestScore_Streak";
+            else if (gameModeManager.CurrentMode == GameMode.HardcoreStreak)
+                recordKey = "BestScore_HardcoreStreak";
+        }
 
         int bestScore = PlayerPrefs.GetInt(recordKey, 0);
 
@@ -69,6 +74,10 @@ public class GameOverStats : MonoBehaviour
         else if (gameModeManager.CurrentMode == GameMode.Streak)
         {
             return Mathf.Clamp(score / 2, 0, 10);
+        }
+        else if (gameModeManager.CurrentMode == GameMode.HardcoreStreak)
+        {
+            return Mathf.Clamp(score, 0, 10);
         }
 
         return 0;

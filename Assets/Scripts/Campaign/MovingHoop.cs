@@ -3,25 +3,28 @@ using UnityEngine;
 public class MovingHoop : MonoBehaviour
 {
     private Vector3 startLocalPos;
-    private float speedX, ampX, speedY, ampY;
+    private float baseSpeedX, baseAmpX, baseSpeedY, baseAmpY;
     private float timeOffset;
     private bool isMoving = false;
+    private float speedMultiplier = 1f;
 
-    /// <summary>
-    /// Настроить движение кольца.
-    /// Всё в локальных осях родителя: X — вдоль стены, Y — вверх.
-    /// </summary>
     public void Setup(float speedX, float ampX, float speedY, float ampY)
     {
         startLocalPos = transform.localPosition;
-        this.speedX = speedX;
-        this.ampX = ampX;
-        this.speedY = speedY;
-        this.ampY = ampY;
+        baseSpeedX = speedX;
+        baseAmpX = ampX;
+        baseSpeedY = speedY;
+        baseAmpY = ampY;
         timeOffset = Time.time;
+        speedMultiplier = 1f;
         isMoving = true;
 
         Debug.Log($"[MovingHoop] Запуск. X: speed={speedX}, amp={ampX} | Y: speed={speedY}, amp={ampY}");
+    }
+
+    public void UpdateSpeed(float multiplier)
+    {
+        speedMultiplier = multiplier;
     }
 
     public void Stop()
@@ -34,14 +37,13 @@ public class MovingHoop : MonoBehaviour
     {
         if (!isMoving) return;
 
-        // Не двигаемся, если уровень не активен (вышли в меню/список уровней)
-        CampaignManager cm = FindFirstObjectByType<CampaignManager>();
-        if (cm == null || !cm.LevelActive)
-            return;
-
         float t = Time.time - timeOffset;
-        float offsetX = Mathf.Sin(t * speedX * Mathf.PI * 2f) * ampX;
-        float offsetY = Mathf.Sin(t * speedY * Mathf.PI * 2f) * ampY;
+
+        float speedX = baseSpeedX * speedMultiplier;
+        float speedY = baseSpeedY * speedMultiplier;
+
+        float offsetX = Mathf.Sin(t * speedX * Mathf.PI * 2f) * baseAmpX;
+        float offsetY = Mathf.Sin(t * speedY * Mathf.PI * 2f) * baseAmpY;
 
         transform.localPosition = startLocalPos + Vector3.right * offsetX + Vector3.up * offsetY;
     }
