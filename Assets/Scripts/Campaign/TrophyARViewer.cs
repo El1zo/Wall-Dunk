@@ -61,7 +61,7 @@ public class TrophyARViewer : MonoBehaviour
     {
         // Вращаем кубок
         if (currentTrophy != null)
-            currentTrophy.transform.Rotate(Vector3.up, rotationSpeed * Time.deltaTime, Space.World);
+            currentTrophy.transform.Rotate(Vector3.up, rotationSpeed * Time.unscaledDeltaTime, Space.World);
 
         // Если кубок ещё не поставлен и его можно ставить
         if (currentTrophy != null) return;
@@ -92,11 +92,28 @@ public class TrophyARViewer : MonoBehaviour
 
         if (raycastManager != null && raycastManager.Raycast(tapPos, hits, TrackableType.PlaneWithinPolygon))
         {
-            Debug.Log($"[Trophy] Raycast попал! hits={hits.Count}");
+            // Ищем первую горизонтальную плоскость (пол, стол)
+            Pose? validPose = null;
 
-            Pose hitPose = hits[0].pose;
+            foreach (var hit in hits)
+            {
+                ARPlane plane = hit.trackable as ARPlane;
+                if (plane != null && plane.alignment == PlaneAlignment.HorizontalUp)
+                {
+                    validPose = hit.pose;
+                    break;
+                }
+            }
 
-            // Проверка: не ставим кубок слишком близко к камере
+            if (!validPose.HasValue)
+            {
+                Debug.Log("[Trophy] Горизонтальная плоскость не найдена — тапни по полу/столу");
+                return;
+            }
+
+            Pose hitPose = validPose.Value;
+
+            // Проверка дистанции
             float distance = Vector3.Distance(arCamera.transform.position, hitPose.position);
             if (distance < 0.5f)
             {
@@ -108,7 +125,6 @@ public class TrophyARViewer : MonoBehaviour
             currentTrophy.transform.localScale = Vector3.one * trophyScale;
             currentTrophy.transform.position += Vector3.up * 0.05f;
 
-            // Привязываем кубок к реальной поверхности
             currentTrophy.AddComponent<ARAnchor>();
 
             if (trophyHintText != null) trophyHintText.SetActive(false);
