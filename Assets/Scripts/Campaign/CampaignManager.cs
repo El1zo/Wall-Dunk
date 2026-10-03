@@ -255,6 +255,10 @@ public class CampaignManager : MonoBehaviour
         }
 
         ShowPanel(campaignPanel);
+
+        // Музыка меню
+        if (gameModeManager != null)
+            gameModeManager.HandleMenuMusic();
     }
 
     // ===== UI =====

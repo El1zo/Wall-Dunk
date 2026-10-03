@@ -4815,7 +4815,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 800, y: 300}
+  m_SizeDelta: {x: 550, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &442989790
 MonoBehaviour:
@@ -4864,15 +4864,15 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 54
-  m_fontSizeBase: 54
+  m_fontSize: 48
+  m_fontSizeBase: 48
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
   m_HorizontalAlignment: 2
-  m_VerticalAlignment: 512
+  m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -6783,6 +6783,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: e1395bc3491e6664981d37a28d3a23f7, type: 3}
   - {fileID: 8300000, guid: 0251c85ab7d74a24b8ad85879e2b6d9d, type: 3}
   - {fileID: 8300000, guid: ea9e87c666ff9434ca3bb3ba3e71e8c6, type: 3}
+  - {fileID: 8300000, guid: aa753cafea01052489b9fd1669799ca9, type: 3}
   throwSound: {fileID: 8300000, guid: 9a21f26cd541451468a7fc30d76d23eb, type: 3}
   bounceFloor: {fileID: 8300000, guid: 032cafbd043fec940b4e0ee0e4448f29, type: 3}
   bounceBackboard: {fileID: 8300000, guid: 8ec1553bef2985c44bc4db8e4cf369d6, type: 3}
@@ -10045,7 +10046,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &973088377
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10063,8 +10064,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 415, y: 475}
-  m_SizeDelta: {x: 800, y: 300}
+  m_AnchoredPosition: {x: 520, y: 255}
+  m_SizeDelta: {x: 550, y: 500}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &973088378
 MonoBehaviour:
@@ -17883,7 +17884,7 @@ MonoBehaviour:
   baseAmplitudeX: 0.5
   baseSpeedY: 0.4
   baseAmplitudeY: 0.3
-  speedGrowthPerHit: 1.15
+  speedGrowthPerHit: 1.25
   attemptsYOffset: -50
 --- !u!114 &1538550106
 MonoBehaviour:

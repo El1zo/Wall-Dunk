@@ -108,30 +108,56 @@ public class PauseManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
 
         GameModeManager gmm = FindFirstObjectByType<GameModeManager>();
-        if (gmm != null && gmm.CurrentMode == GameMode.Campaign)
+        if (gmm == null) return;
+
+        // === Кампания ===
+        if (gmm.CurrentMode == GameMode.Campaign)
         {
             CampaignManager cm = FindFirstObjectByType<CampaignManager>();
             if (cm != null) cm.RestartCurrentLevel();
             return;
         }
 
-        // Сбрасываем счёт и таймер, но НЕ убираем кольцо
+        // === Хардкор ===
+        if (gmm.CurrentMode == GameMode.HardcoreStreak)
+        {
+            HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+            if (hm != null)
+            {
+                hm.ForceReset();
+                hm.StartHardcore();
+            }
+
+            // Сбрасываем скорость кольца
+            HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+            if (placer != null) placer.ResetHoopSpeed();
+
+            BallThrower thrower = FindFirstObjectByType<BallThrower>();
+            if (thrower != null) thrower.ClearBalls();
+
+            if (placer != null && placer.IsHoopPlaced && thrower != null)
+                thrower.SpawnBall();
+
+            Debug.Log("[AR] 🔄 Хардкор перезапущен из паузы");
+            return;
+        }
+
+        // === Обычные режимы ===
+        StreakManager streak = FindFirstObjectByType<StreakManager>();
+        if (streak != null) streak.ResetStreak();
+
         ScoreManager score = FindFirstObjectByType<ScoreManager>();
         if (score != null) score.ResetScore();
 
         GameTimer timer = FindFirstObjectByType<GameTimer>();
         if (timer != null) timer.ResetTimer();
 
-        StreakManager streak = FindFirstObjectByType<StreakManager>();
-        if (streak != null) streak.ResetStreak();
-
-        // Обновляем HUD — выдаём новый мяч, если кольцо стоит
-        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
-        BallThrower thrower = FindFirstObjectByType<BallThrower>();
-        if (placer != null && placer.IsHoopPlaced && thrower != null)
+        HoopPlacer placerNormal = FindFirstObjectByType<HoopPlacer>();
+        BallThrower throwerNormal = FindFirstObjectByType<BallThrower>();
+        if (placerNormal != null && placerNormal.IsHoopPlaced && throwerNormal != null)
         {
-            thrower.ClearBalls();
-            thrower.SpawnBall();
+            throwerNormal.ClearBalls();
+            throwerNormal.SpawnBall();
         }
     }
 

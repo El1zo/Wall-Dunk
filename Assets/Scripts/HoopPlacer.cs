@@ -192,4 +192,18 @@ public class HoopPlacer : MonoBehaviour
             Debug.Log("[MovingHoop] Хардкор: движение запущено");
         }
     }
+    /// <summary>
+    /// Сбрасывает скорость движения текущего кольца (для Хардкора).
+    /// </summary>
+    public void ResetHoopSpeed()
+    {
+        if (currentHoop == null) return;
+
+        Transform visual = currentHoop.transform.Find("HoopVisual");
+        if (visual == null) return;
+
+        MovingHoop mover = visual.GetComponent<MovingHoop>();
+        if (mover != null)
+            mover.ResetSpeed();
+    }
 }

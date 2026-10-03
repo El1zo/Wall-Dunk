@@ -63,10 +63,10 @@ public class AudioManager : MonoBehaviour
 
     void LoadSettings()
     {
-        sfxVolume = PlayerPrefs.GetFloat(KEY_SFX, 1f);
-        musicVolume = PlayerPrefs.GetFloat(KEY_MUSIC, 0.7f);
+        sfxVolume = PlayerPrefs.GetFloat(KEY_SFX, 0.8f);
+        musicVolume = PlayerPrefs.GetFloat(KEY_MUSIC, 0.2f);
         menuMusicEnabled = PlayerPrefs.GetInt(KEY_MENU_MUSIC_ENABLED, 1) == 1;
-        musicInGameplay = PlayerPrefs.GetInt(KEY_MUSIC_IN_GAMEPLAY, 0) == 1;
+        musicInGameplay = PlayerPrefs.GetInt(KEY_MUSIC_IN_GAMEPLAY, 1) == 1;
         ApplyVolumes();
     }
 
@@ -90,7 +90,6 @@ public class AudioManager : MonoBehaviour
     public void PlayBuySuccess() => PlaySFX(buySuccess);
     public void PlayBuyFail() => PlaySFX(buyFail);
     public void PlayCountdownBeep() => PlaySFX(countdownBeep, 1.2f);
-
     // ==================== НАСТРОЙКИ ====================
     public void SetSFXVolume(float value)
     {
@@ -256,4 +255,5 @@ public class AudioManager : MonoBehaviour
         if (sfxSource != null)
             sfxSource.volume = sfxVolume;
     }
+    
 }

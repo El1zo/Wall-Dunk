@@ -4,7 +4,8 @@ public class MovingHoop : MonoBehaviour
 {
     private Vector3 startLocalPos;
     private float baseSpeedX, baseAmpX, baseSpeedY, baseAmpY;
-    private float timeOffset;
+    private float phaseX = 0f;
+    private float phaseY = 0f;
     private bool isMoving = false;
     private float speedMultiplier = 1f;
 
@@ -15,7 +16,8 @@ public class MovingHoop : MonoBehaviour
         baseAmpX = ampX;
         baseSpeedY = speedY;
         baseAmpY = ampY;
-        timeOffset = Time.time;
+        phaseX = 0f;
+        phaseY = 0f;
         speedMultiplier = 1f;
         isMoving = true;
 
@@ -25,6 +27,7 @@ public class MovingHoop : MonoBehaviour
     public void UpdateSpeed(float multiplier)
     {
         speedMultiplier = multiplier;
+        Debug.Log($"[MovingHoop] Множитель скорости: x{multiplier:F2}");
     }
 
     public void Stop()
@@ -37,14 +40,26 @@ public class MovingHoop : MonoBehaviour
     {
         if (!isMoving) return;
 
-        float t = Time.time - timeOffset;
-
         float speedX = baseSpeedX * speedMultiplier;
         float speedY = baseSpeedY * speedMultiplier;
 
-        float offsetX = Mathf.Sin(t * speedX * Mathf.PI * 2f) * baseAmpX;
-        float offsetY = Mathf.Sin(t * speedY * Mathf.PI * 2f) * baseAmpY;
+        // Накапливаем фазу — при смене скорости позиция не дёргается
+        phaseX += speedX * Time.deltaTime * Mathf.PI * 2f;
+        phaseY += speedY * Time.deltaTime * Mathf.PI * 2f;
+
+        float offsetX = Mathf.Sin(phaseX) * baseAmpX;
+        float offsetY = Mathf.Sin(phaseY) * baseAmpY;
 
         transform.localPosition = startLocalPos + Vector3.right * offsetX + Vector3.up * offsetY;
+    }
+    /// <summary>
+    /// Сбрасывает скорость к базовой (для перезапуска Хардкора).
+    /// </summary>
+    public void ResetSpeed()
+    {
+        speedMultiplier = 1f;
+        phaseX = 0f;
+        phaseY = 0f;
+        Debug.Log("[MovingHoop] Скорость сброшена");
     }
 }

@@ -48,11 +48,8 @@ public class GameModeManager : MonoBehaviour
     public void ShowMainMenu()
     {
         gameStarted = false;
-
-        // Показываем только главное меню
         SetActiveOnly(mainMenuPanel);
 
-        // Скрываем всё игровое
         StreakManager streak = FindFirstObjectByType<StreakManager>();
         if (streak != null) streak.ResetStreak();
         if (hud != null) hud.SetActive(false);
@@ -60,14 +57,10 @@ public class GameModeManager : MonoBehaviour
         if (pausePanel != null) pausePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
 
-        Time.timeScale = 1f; // Меню работает в обычном времени
-        if (AudioManager.Instance != null)
-        {
-            if (AudioManager.Instance.MenuMusicEnabled)
-                AudioManager.Instance.PlayRandomMenuMusic();
-            else
-                AudioManager.Instance.FadeOutMusic(0.5f);
-        }
+        Time.timeScale = 1f;
+
+        HandleMenuMusic();   // ← заменяем старый блок
+
         Debug.Log("[AR] 🏠 Главное меню");
     }
 
@@ -75,29 +68,32 @@ public class GameModeManager : MonoBehaviour
     {
         gameStarted = false;
         SetActiveOnly(playPanel);
+        HandleMenuMusic();
     }
 
     public void ShowCollectionPanel()
     {
         gameStarted = false;
         SetActiveOnly(collectionPanel);
+        HandleMenuMusic();
     }
 
     public void ShowSettingsPanel()
     {
         gameStarted = false;
         SetActiveOnly(settingsPanel);
+        HandleMenuMusic();
     }
 
     public void ShowCampaignPanel()
     {
         gameStarted = false;
 
-        // Сбрасываем хардкор, если он активен
         HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
         if (hm != null) hm.ForceReset();
 
         SetActiveOnly(campaignPanel);
+        HandleMenuMusic();
     }
 
     public void SetGameActive(bool active)
@@ -151,13 +147,13 @@ public class GameModeManager : MonoBehaviour
                 if (timerText != null) timerText.SetActive(false);
                 if (scoreText != null) scoreText.SetActive(true);
                 if (scoreManager != null) scoreManager.ResetScore();
+                if (gameTimer != null) gameTimer.ResetTimer();   
                 break;
 
             case GameMode.Training:
-                if (timerText != null) timerText.SetActive(false);   // таймер скрыт
-                if (scoreText != null) scoreText.SetActive(true);    // счёт виден
-                if (scoreManager != null) scoreManager.ResetScore();
-                if (gameTimer != null) gameTimer.ResetTimer();       // сбрасываем, но не запускаем
+                if (timerText != null) timerText.SetActive(false);
+                if (scoreText != null) scoreText.SetActive(false);
+                if (gameTimer != null) gameTimer.ResetTimer();   
                 break;
             case GameMode.HardcoreStreak:
                 if (timerText != null) timerText.SetActive(false);
@@ -176,6 +172,15 @@ public class GameModeManager : MonoBehaviour
             else
                 AudioManager.Instance.FadeOutMusic(1f);
         }
+        // Если кольцо уже стоит — выдаём мяч
+        HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
+        BallThrower thrower = FindFirstObjectByType<BallThrower>();
+        if (placer != null && placer.IsHoopPlaced && thrower != null)
+        {
+            thrower.ClearBalls();
+            thrower.SpawnBall();
+            Debug.Log("[GameMode] Кольцо уже стоит — выдан мяч");
+        }
         Debug.Log($"[AR] 🎮 Режим выбран: {mode}");
     }
 
@@ -187,43 +192,68 @@ public class GameModeManager : MonoBehaviour
     {
         Debug.Log("[AR] 🔄 Рестарт текущего режима");
 
-        // Если мы в кампании — сбрасываем попытки через CampaignManager
+        // === Кампания ===
         if (currentMode == GameMode.Campaign)
         {
             CampaignManager cm = FindFirstObjectByType<CampaignManager>();
             if (cm != null)
             {
                 cm.RestartCurrentLevel();
-                return;  // CampaignManager сам всё сделает
+                return;
             }
         }
 
+        // === Хардкор ===
+        if (currentMode == GameMode.HardcoreStreak)
+        {
+            Time.timeScale = 1f;
+            if (pausePanel != null) pausePanel.SetActive(false);
+            if (gameOverPanel != null) gameOverPanel.SetActive(false);
+
+            HardcoreManager hm = FindFirstObjectByType<HardcoreManager>();
+            if (hm != null)
+            {
+                hm.ForceReset();
+                hm.StartHardcore();
+            }
+
+            // Сбрасываем скорость кольца
+            HoopPlacer placerH = FindFirstObjectByType<HoopPlacer>();
+            if (placerH != null) placerH.ResetHoopSpeed();
+
+            BallThrower throwerH = FindFirstObjectByType<BallThrower>();
+            if (throwerH != null) throwerH.ClearBalls();
+
+            // Если кольцо стоит — выдаём мяч
+            if (placerH != null && placerH.IsHoopPlaced && throwerH != null)
+                throwerH.SpawnBall();
+
+            Debug.Log("[AR] 🔄 Хардкор перезапущен");
+            return;
+        }
+
+        // === Обычные режимы ===
         Time.timeScale = 1f;
 
         if (pausePanel != null) pausePanel.SetActive(false);
         if (gameOverPanel != null) gameOverPanel.SetActive(false);
 
-        // Сбрасываем стрик
         StreakManager streak = FindFirstObjectByType<StreakManager>();
         if (streak != null) streak.ResetStreak();
 
-        // Сбрасываем счёт и таймер (НО кольцо НЕ удаляем)
         ScoreManager score = FindFirstObjectByType<ScoreManager>();
         if (score != null) score.ResetScore();
 
         GameTimer timer = FindFirstObjectByType<GameTimer>();
         if (timer != null) timer.ResetTimer();
 
-        // Убираем старые мячи
         BallThrower thrower = FindFirstObjectByType<BallThrower>();
         if (thrower != null) thrower.ClearBalls();
 
-        // Запускаем режим заново
         if (gameStarted)
         {
             StartMode(currentMode);
 
-            // Если кольцо уже стоит — сразу выдаём мяч
             HoopPlacer placer = FindFirstObjectByType<HoopPlacer>();
             if (placer != null && placer.IsHoopPlaced && thrower != null)
             {
@@ -244,23 +274,31 @@ public class GameModeManager : MonoBehaviour
         if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == panelToShow);
         if (campaignPanel != null) campaignPanel.SetActive(campaignPanel == panelToShow);
     }
-    
+
     public void StartCampaignLevel()
     {
         gameStarted = true;
         currentMode = GameMode.Campaign;
         Time.timeScale = 1f;
 
-        SetActiveOnly(null);   // Скрываем все панели меню
+        SetActiveOnly(null);
         if (hud != null) hud.SetActive(true);
         if (pauseButton != null) pauseButton.SetActive(true);
 
-        if (timerText != null) timerText.SetActive(false);   // в кампании таймер не показываем
+        if (timerText != null) timerText.SetActive(false);
         if (scoreText != null) scoreText.SetActive(false);
 
-        // Стрик сбрасываем на всякий случай
         StreakManager streak = FindFirstObjectByType<StreakManager>();
         if (streak != null) streak.ResetStreak();
+
+        // === Музыка ===
+        if (AudioManager.Instance != null)
+        {
+            if (AudioManager.Instance.MusicInGameplay)
+                AudioManager.Instance.PlayRandomMenuMusic();
+            else
+                AudioManager.Instance.FadeOutMusic(1f);
+        }
 
         Debug.Log("[Campaign] GameModeManager переключён в режим кампании");
     }
@@ -281,6 +319,8 @@ public class GameModeManager : MonoBehaviour
         if (thrower != null) thrower.ClearBalls();
 
         SetActiveOnly(playPanel);
+
+        HandleMenuMusic();
     }
     public void HideHUD()
     {
@@ -292,5 +332,14 @@ public class GameModeManager : MonoBehaviour
         StartMode(GameMode.HardcoreStreak);
     }
 
+    public void HandleMenuMusic()
+    {
+        if (AudioManager.Instance == null) return;
+
+        if (AudioManager.Instance.MenuMusicEnabled)
+            AudioManager.Instance.PlayRandomMenuMusic();
+        else
+            AudioManager.Instance.FadeOutMusic(0.5f);
+    }
 
 }

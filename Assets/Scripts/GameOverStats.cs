@@ -77,7 +77,8 @@ public class GameOverStats : MonoBehaviour
         }
         else if (gameModeManager.CurrentMode == GameMode.HardcoreStreak)
         {
-            return Mathf.Clamp(score, 0, 10);
+            // 2 звезды за попадание, максимум 10
+            return Mathf.Clamp(score * 2, 0, 10);
         }
 
         return 0;

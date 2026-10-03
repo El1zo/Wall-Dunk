@@ -142,6 +142,10 @@ public class HardcoreManager : MonoBehaviour
 
         if (hudAttemptsText != null) hudAttemptsText.gameObject.SetActive(false);
 
+        // Звук поражения
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayGameOverWhistle();
+
         if (gameOverPanel != null) gameOverPanel.SetActive(true);
         Time.timeScale = 0f;
     }
@@ -202,4 +206,5 @@ public class HardcoreManager : MonoBehaviour
 
         if (hudAttemptsText != null) hudAttemptsText.gameObject.SetActive(false);
     }
+
 }

@@ -41,7 +41,7 @@ public class BallThrower : MonoBehaviour
 
     void Awake()
     {
-        throwForceMultiplier = PlayerPrefs.GetFloat(KEY_THROW_MULTIPLIER, 3f);
+        throwForceMultiplier = PlayerPrefs.GetFloat(KEY_THROW_MULTIPLIER, 4f);
     }
 
     public void SpawnBall()
