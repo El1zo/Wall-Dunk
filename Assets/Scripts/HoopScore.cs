@@ -28,10 +28,10 @@ public class HoopScore : MonoBehaviour
         int id = ball.gameObject.GetInstanceID();
         Rigidbody rb = ball.GetComponent<Rigidbody>();
 
-        // Мяч должен лететь ВНИЗ
-        if (rb == null || rb.linearVelocity.y >= 0)
+        // Пропускаем только если мяч явно летит вверх с заметной скоростью
+        if (rb != null && rb.linearVelocity.y > 1.5f)
         {
-            Debug.Log($"[TOP] Мяч ID={id} летит вверх. Игнор.");
+            Debug.Log("[AR] Верх: мяч явно летит вверх. Игнорируем.");
             return;
         }
 
