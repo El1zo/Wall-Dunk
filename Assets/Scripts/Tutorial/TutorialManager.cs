@@ -59,7 +59,7 @@ public class TutorialManager : MonoBehaviour
         switch (currentStep)
         {
             case 0: // Сканирование
-                if (planeManager != null && planeManager.trackables.count > 0)
+                if (planeManager != null && planeManager.trackables.count > 0 && Time.time - stepStartTime > 5f)
                     NextStep();
                 break;
 
