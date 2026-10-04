@@ -23,6 +23,9 @@ public class SettingsManager : MonoBehaviour
     [SerializeField] private Toggle hapticToggle;
     [SerializeField] private TextMeshProUGUI hapticToggleLabel;
 
+    [SerializeField] private Toggle phonkModeToggle;
+    [SerializeField] private TextMeshProUGUI phonkModeToggleLabel;
+
     void OnEnable()
     {
         if (audioManager == null) return;
@@ -76,6 +79,13 @@ public class SettingsManager : MonoBehaviour
             hapticToggle.onValueChanged.RemoveAllListeners();
             hapticToggle.onValueChanged.AddListener(OnHapticToggled);
             UpdateHapticLabel(HapticHelper.IsEnabled);
+        }
+        if (phonkModeToggle != null && audioManager != null)
+        {
+            phonkModeToggle.isOn = audioManager.PhonkMode;
+            phonkModeToggle.onValueChanged.RemoveAllListeners();
+            phonkModeToggle.onValueChanged.AddListener(OnPhonkModeToggled);
+            UpdatePhonkModeLabel(audioManager.PhonkMode);
         }
     }
 
@@ -133,5 +143,17 @@ public class SettingsManager : MonoBehaviour
     {
         if (hapticToggleLabel != null)
             hapticToggleLabel.text = enabled ? "Вибрация вкл." : "Вибрация выкл.";
+    }
+
+    void OnPhonkModeToggled(bool enabled)
+    {
+        if (audioManager != null) audioManager.SetPhonkMode(enabled);
+        UpdatePhonkModeLabel(enabled);
+    }
+
+    void UpdatePhonkModeLabel(bool enabled)
+    {
+        if (phonkModeToggleLabel != null)
+            phonkModeToggleLabel.text = enabled ? "Фонк вкл." : "Фонк выкл.";
     }
 }

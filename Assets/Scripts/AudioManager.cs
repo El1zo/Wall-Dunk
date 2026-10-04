@@ -8,6 +8,7 @@ public class AudioManager : MonoBehaviour
     private const string KEY_MUSIC = "MusicVolume";
     private const string KEY_MENU_MUSIC_ENABLED = "MenuMusicEnabled";
     private const string KEY_MUSIC_IN_GAMEPLAY = "MusicInGameplay";
+    private const string KEY_PHONK_MODE = "PhonkMode";
 
     [Header("Источники")]
     [SerializeField] private AudioSource musicSource;
@@ -32,18 +33,22 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private AudioClip buyFail;
     [SerializeField] private AudioClip countdownBeep;
 
+    [Header("Музыка — фонк-плейлист")]
+    [SerializeField] private AudioClip[] phonkMusicPlaylist;
     // ===== Состояние =====
     private float sfxVolume = 1f;
     private float musicVolume = 1f;
     private bool menuMusicEnabled = true;      // музыка в меню/паузе
     private bool musicInGameplay = false;      // музыка в геймплее
     private int lastMusicIndex = -1;
+    private bool phonkMode = false;
 
     // ===== Публичные свойства =====
     public float SFXVolume => sfxVolume;
     public float MusicVolume => musicVolume;
     public bool MenuMusicEnabled => menuMusicEnabled;
     public bool MusicInGameplay => musicInGameplay;
+    public bool PhonkMode => phonkMode;
 
     // ===== Корутины =====
     private Coroutine fadeCoroutine;
@@ -67,6 +72,7 @@ public class AudioManager : MonoBehaviour
         musicVolume = PlayerPrefs.GetFloat(KEY_MUSIC, 0.2f);
         menuMusicEnabled = PlayerPrefs.GetInt(KEY_MENU_MUSIC_ENABLED, 1) == 1;
         musicInGameplay = PlayerPrefs.GetInt(KEY_MUSIC_IN_GAMEPLAY, 1) == 1;
+        phonkMode = PlayerPrefs.GetInt(KEY_PHONK_MODE, 0) == 1;
         ApplyVolumes();
     }
 
@@ -149,16 +155,23 @@ public class AudioManager : MonoBehaviour
     {
         while (true)
         {
-            int idx = Random.Range(0, menuMusicPlaylist.Length);
-            if (menuMusicPlaylist.Length > 1 && idx == lastMusicIndex)
-                idx = (idx + 1) % menuMusicPlaylist.Length;
+            // Выбираем плейлист в зависимости от режима
+            AudioClip[] playlist = (phonkMode && phonkMusicPlaylist != null && phonkMusicPlaylist.Length > 0)
+                ? phonkMusicPlaylist
+                : menuMusicPlaylist;
+
+            if (playlist == null || playlist.Length == 0) yield break;
+
+            int idx = Random.Range(0, playlist.Length);
+            if (playlist.Length > 1 && idx == lastMusicIndex)
+                idx = (idx + 1) % playlist.Length;
 
             lastMusicIndex = idx;
-            musicSource.clip = menuMusicPlaylist[idx];
+            musicSource.clip = playlist[idx];
             musicSource.loop = false;
             musicSource.volume = musicVolume;
             musicSource.Play();
-            Debug.Log($"[Audio] ▶️ Трек #{idx}");
+            Debug.Log($"[Audio] ▶️ Трек #{idx} ({(phonkMode ? "фонк" : "обычный")})");
 
             float elapsed = 0f;
             while (elapsed < musicSource.clip.length - 0.1f)
@@ -255,5 +268,28 @@ public class AudioManager : MonoBehaviour
         if (sfxSource != null)
             sfxSource.volume = sfxVolume;
     }
-    
+
+    public void SetPhonkMode(bool enabled)
+    {
+        phonkMode = enabled;
+        PlayerPrefs.SetInt(KEY_PHONK_MODE, enabled ? 1 : 0);
+        PlayerPrefs.Save();
+
+        Debug.Log($"[Audio] Фонк режим: {(enabled ? "вкл" : "выкл")}");
+
+        // Если сейчас играет музыка — переключаем плейлист
+        if (musicSource != null && musicSource.isPlaying)
+        {
+            FadeOutMusic(0.5f);
+            // Через 0.6 сек запустим новый трек
+            Invoke(nameof(RestartMusicAfterSwitch), 0.6f);
+        }
+    }
+
+    void RestartMusicAfterSwitch()
+    {
+        if (menuMusicEnabled)
+            PlayRandomMenuMusic();
+    }
+
 }
